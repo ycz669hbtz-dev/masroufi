@@ -18,6 +18,7 @@
   <script>
     tailwind.config = { darkMode: 'class' };
   </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -425,6 +426,87 @@
     @keyframes viewFadeIn {
       from { opacity: 0.72; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- LINED PAPER NOTEBOOK / JOURNAL --- */
+    .notebook-paper {
+      background-color: #fffdf7;
+      background-image:
+        linear-gradient(to left, rgba(244, 63, 94, 0.22) 1px, transparent 1px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 35px,
+          rgba(148, 163, 184, 0.26) 35px,
+          rgba(148, 163, 184, 0.26) 36px
+        );
+      background-position: right 28px top 0, 0 4px;
+      background-repeat: repeat-y, repeat;
+      background-size: 1px 100%, 100% 36px;
+      border: 1px solid #ece3cd;
+      border-radius: 20px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.8);
+    }
+    html.dark .notebook-paper {
+      background-color: #171c26;
+      background-image:
+        linear-gradient(to left, rgba(244, 63, 94, 0.28) 1px, transparent 1px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 35px,
+          rgba(148, 163, 184, 0.14) 35px,
+          rgba(148, 163, 184, 0.14) 36px
+        );
+      border-color: rgba(255, 255, 255, 0.09);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+    .notebook-textarea {
+      font-family: 'IBM Plex Sans Arabic', -apple-system, sans-serif;
+      font-size: 18px !important;
+      line-height: 36px !important;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      background: transparent;
+      width: 100%;
+      min-height: 324px;
+      padding: 4px 40px 16px 16px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      color: var(--text);
+    }
+    html[dir="ltr"] .notebook-paper {
+      background-image:
+        linear-gradient(to right, rgba(244, 63, 94, 0.22) 1px, transparent 1px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 35px,
+          rgba(148, 163, 184, 0.26) 35px,
+          rgba(148, 163, 184, 0.26) 36px
+        );
+      background-position: left 28px top 0, 0 4px;
+    }
+    html[dir="ltr"] .notebook-textarea {
+      padding: 4px 16px 16px 40px;
+    }
+    .note-chip {
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .note-chip.active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
     }
   </style>
 </head>
@@ -850,6 +932,12 @@
           </div>
         </div>
 
+        <!-- Quick search across all days of this month -->
+        <div class="relative">
+          <input id="foodSearchInput" type="text" placeholder="قلب فمصاريف هاد الشهر (مثلاً: قهوة، تقضية)..." class="app-input border rounded-xl w-full pl-8 pr-3 py-1.5 text-xs bg-transparent focus:outline-none" />
+          <button id="foodSearchClearBtn" type="button" class="hidden absolute left-2 top-1/2 -translate-y-1/2 text-xs app-muted hover:opacity-80 px-1" aria-label="مسح البحث">✕</button>
+        </div>
+
         <div id="foodItemsContainer" class="space-y-2"></div>
       </section>
     </main>
@@ -925,6 +1013,17 @@
           <span class="app-muted text-sm font-bold">‹</span>
         </button>
 
+                <button type="button" data-open-sub="notes" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+            <div class="min-w-0">
+              <div id="smNotesTitle" class="text-sm font-bold">مذكرة وملاحظات</div>
+              <div id="smNotesDesc" class="text-[11px] app-muted truncate">دفتر كبير وواضح تقيد فيه أي حاجة بغيتي</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+
         <button type="button" data-open-sub="guide" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
           <div class="flex items-center gap-3 min-w-0">
             <span class="w-10 h-10 rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></span>
@@ -982,16 +1081,50 @@
         <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
           <div id="sSecurityTitle" class="text-sm font-bold">الأمان والكود السري</div>
           <button id="openSecurityModalBtn" type="button" class="app-surface-2 border w-full py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition flex items-center justify-between">
-            <span id="sSecurityBtnLabel">🔐 تبديل الكود السري أو سؤال الأمان</span>
+            <span id="sSecurityBtnLabel">تبديل الكود السري أو سؤال الأمان</span>
             <span class="app-muted">‹</span>
           </button>
+        </div>
+
+        <div id="supabaseCard" class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-sm font-bold">المزامنة السحابية (Supabase)</div>
+            <span id="sbStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full app-surface-2 app-muted">غير متصل</span>
+          </div>
+
+          <!-- Signed-out View -->
+          <div id="sbAuthForm" class="space-y-2.5">
+            <p class="text-[11px] app-muted leading-relaxed">
+              ربط حسابك بالإيميل باش تبقى بياناتك محفوظة فالسحابة وتدخل ليها من أي تليفون.
+            </p>
+            <input id="sbEmailInput" type="email" inputmode="email" placeholder="البريد الإلكتروني (email)" dir="ltr" class="app-input border rounded-xl w-full px-3 py-2 text-xs bg-transparent focus:outline-none text-left" />
+            <input id="sbPassInput" type="password" placeholder="كلمة السر (6 حروف أو أكثر)" dir="ltr" class="app-input border rounded-xl w-full px-3 py-2 text-xs bg-transparent focus:outline-none text-left" />
+            <div class="grid grid-cols-2 gap-2">
+              <button id="sbLoginBtn" type="button" class="accent-btn py-2.5 rounded-xl text-xs font-bold hover:opacity-90 transition">دخول ومزامنة</button>
+              <button id="sbSignupBtn" type="button" class="app-surface-2 border py-2.5 rounded-xl text-xs font-bold hover:opacity-85 transition">حساب جديد</button>
+            </div>
+            <button id="sbResetBtn" type="button" class="w-full text-[11px] font-semibold app-muted hover:opacity-80 text-center">نسيتي كلمة السر؟</button>
+          </div>
+
+          <!-- Signed-in View -->
+          <div id="sbConnectedView" class="hidden space-y-2.5">
+            <div class="app-surface-2 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2">
+              <span id="sbUserEmail" class="font-bold truncate" dir="ltr"></span>
+              <span id="sbLastSync" class="text-[10px] app-muted shrink-0"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="sbPushBtn" type="button" class="accent-btn py-2 rounded-xl text-xs font-bold hover:opacity-90 transition">رفع البيانات</button>
+              <button id="sbPullBtn" type="button" class="app-surface-2 border py-2 rounded-xl text-xs font-bold hover:opacity-85 transition">سحب البيانات</button>
+            </div>
+            <button id="sbLogoutBtn" type="button" class="w-full py-1.5 text-[11px] font-bold text-rose-500 hover:bg-rose-500/10 rounded-xl transition">خروج من السحابة</button>
+          </div>
         </div>
 
         <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
           <div id="sBackupTitle" class="text-sm font-bold">النسخة الاحتياطية (باش ما يضيع والو)</div>
           <div class="grid grid-cols-2 gap-2.5">
-            <button id="backupJsonBtn" type="button" class="accent-btn py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-90 transition">💾 حفظ نسخة</button>
-            <button id="restoreJsonBtn" type="button" class="app-surface-2 border py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition">♻️ استرجاع نسخة</button>
+            <button id="backupJsonBtn" type="button" class="accent-btn py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-90 transition">حفظ نسخة</button>
+            <button id="restoreJsonBtn" type="button" class="app-surface-2 border py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition">استرجاع نسخة</button>
           </div>
           <input id="restoreJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
         </div>
@@ -999,9 +1132,15 @@
         <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
           <div id="sDataTitle" class="text-sm font-bold">البيانات والحساب</div>
           <div class="grid grid-cols-2 gap-2.5">
-            <button id="sExportBtn" type="button" class="app-surface-2 border py-3 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition">📥 تحميل CSV</button>
-            <button id="sLogoutBtn" type="button" class="app-surface-2 border border-rose-300/70 text-rose-500 py-3 px-3 rounded-xl text-xs font-bold hover:bg-rose-500/10 transition">🔒 خروج</button>
+            <button id="sExportBtn" type="button" class="app-surface-2 border py-3 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition">تحميل CSV</button>
+            <button id="sLogoutBtn" type="button" class="app-surface-2 border border-rose-300/70 text-rose-500 py-3 px-3 rounded-xl text-xs font-bold hover:bg-rose-500/10 transition">خروج</button>
           </div>
+          <button id="deleteAccountBtn" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border border-rose-400/50 text-rose-600 dark:text-rose-400 bg-rose-500/5 hover:bg-rose-500/10 transition">
+            حذف الحساب بالكامل
+          </button>
+          <p class="text-[10px] app-muted leading-relaxed text-center">
+            البيانات محفوظة محلياً فهاد الجهاز. احفظ نسخة احتياطية JSON مرة مرة باش ما يضيع لك والو.
+          </p>
         </div>
       </div>
 
@@ -1104,7 +1243,7 @@
             <!-- Main Numbers -->
             <div class="flex-1 min-w-0">
               <div class="text-[10px] text-white/80 font-semibold flex items-center gap-1.5">
-                <span id="gTitleLbl">🎯 تحدّي التوفير</span>
+                <span id="gTitleLbl">تحدّي التوفير</span>
                 <span class="opacity-60">•</span>
                 <span><span id="gGoalPrefix">الهدف</span> <strong id="gridGoalAmt">1000</strong> د.م</span>
               </div>
@@ -1130,7 +1269,7 @@
             <button type="button" data-grid-filter="done" class="sav-filter-pill">تخبّا</button>
           </div>
           <button id="reshuffleGridBtn" type="button" class="accent-badge border px-2.5 py-1 rounded-full text-[11px] font-bold hover:opacity-85 active:scale-[0.95] transition shrink-0">
-            <span id="gShuffleLbl">🔀 خلط</span>
+            <span id="gShuffleLbl">خلط</span>
           </button>
         </div>
 
@@ -1176,8 +1315,8 @@
         <!-- Quick Add Form -->
         <div class="app-surface border rounded-2xl p-3.5 shadow-sm space-y-2.5">
           <div class="grid grid-cols-2 gap-1.5" id="debtTypeToggle">
-            <button type="button" data-debt-type="lent" class="debt-type-btn py-2 rounded-xl text-xs font-extrabold border transition bg-emerald-600 text-white border-transparent">↗️ كنْسَالو (عطيتو)</button>
-            <button type="button" data-debt-type="owed" class="debt-type-btn py-2 rounded-xl text-xs font-extrabold border transition app-surface-2">↙️ كيسالني (خديت)</button>
+            <button type="button" data-debt-type="lent" class="debt-type-btn py-2 rounded-xl text-xs font-extrabold border transition bg-emerald-600 text-white border-transparent">كنْسَالو (عطيتو)</button>
+            <button type="button" data-debt-type="owed" class="debt-type-btn py-2 rounded-xl text-xs font-extrabold border transition app-surface-2">كيسالني (خديت)</button>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <input id="debtNameInput" type="text" placeholder="سمية الشخص..." class="col-span-2 app-input border rounded-xl px-3 py-2 text-sm bg-transparent focus:outline-none" />
@@ -1238,6 +1377,34 @@
       </div>
 
       <!-- SUB-PAGE 5: APP GUIDE -->
+            <!-- SUB-PAGE: LINED NOTEBOOK / NOTES -->
+      <div id="stab-notes" class="stab-panel hidden space-y-3">
+        <!-- Toolbar: Note Tabs + New Note -->
+        <div class="flex items-center gap-2">
+          <div id="notesTabsWrap" class="sav-month-scroll flex-1 flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+          <button id="addNoteBtn" type="button" class="accent-btn px-3 py-1.5 rounded-full text-xs font-bold shrink-0 shadow-sm hover:opacity-90 active:scale-[0.96] transition">
+            + ورقة جديدة
+          </button>
+        </div>
+
+        <!-- Note Title + Status + Delete -->
+        <div class="app-surface border rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+          <input id="noteTitleInput" type="text" placeholder="عنوان الملاحظة..." class="flex-1 min-w-0 text-base font-bold bg-transparent focus:outline-none" />
+          <span id="noteSavedStatus" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">محفوظة</span>
+          <button id="deleteNoteBtn" type="button" class="text-rose-500 hover:bg-rose-500/10 text-xs font-bold px-2 py-1 rounded-lg shrink-0 transition" aria-label="مسح الملاحظة">مسح</button>
+        </div>
+
+        <!-- Lined Paper Writing Surface -->
+        <div class="notebook-paper">
+          <textarea id="noteBodyInput" class="notebook-textarea" placeholder="كتب هنا أي ملاحظة، تقضية، أو أفكار ديالك..."></textarea>
+        </div>
+
+        <div class="flex items-center justify-between px-1 text-[11px] app-muted">
+          <span id="noteDateLabel"></span>
+          <span id="noteCountLabel">0 حرف</span>
+        </div>
+      </div>
+
       <div id="stab-guide" class="stab-panel hidden space-y-3"></div>
 
       <!-- SUB-PAGE 6: SMART MONEY TIPS -->
@@ -1268,7 +1435,7 @@
           <p class="text-xs app-muted leading-relaxed">تطبيق بسيط وذكي لتتبع المصاريف الشهرية والحصالة بالدرهم المغربي.</p>
         </div>
         <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-1.5">
-          <div class="text-sm font-bold">🔐 خصوصية معلوماتك</div>
+          <div class="text-sm font-bold">خصوصية معلوماتك</div>
           <p class="text-xs app-muted leading-relaxed">جميع بياناتك ومصاريفك وحسابك محفوظة محلياً داخل جهازك فقط ولا يتم إرسالها لأي جهة أخرى. ننصحك بتحميل نسخة **CSV** من حين لآخر كنسخة احتياطية.</p>
         </div>
       </div>
@@ -1320,7 +1487,7 @@
         <div class="flex items-center justify-between pt-1">
           <span id="enabledCountLabel" class="text-[11px] app-muted font-medium"></span>
           <button id="doneCatalogBtn" type="button" class="accent-btn px-5 py-2 text-xs font-bold rounded-xl hover:opacity-95 transition shadow-sm">
-            تم وحفظ ✅
+            تم وحفظ
           </button>
         </div>
       </div>
@@ -1331,7 +1498,7 @@
   <div id="securityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-[2px] px-4">
     <div class="app-surface border rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-3.5">
       <div class="flex items-center justify-between">
-        <h3 id="secModalTitle" class="text-base font-extrabold">🔐 الأمان والكود السري</h3>
+        <h3 id="secModalTitle" class="text-base font-extrabold">الأمان والكود السري</h3>
         <button id="closeSecurityModalBtn" type="button" class="text-lg app-muted hover:opacity-75 px-1">×</button>
       </div>
       <div class="space-y-2.5 text-xs">
@@ -1376,15 +1543,15 @@
   <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-[2px] px-4">
     <div class="app-surface border rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 id="backupModalTitle" class="text-base font-extrabold">💾 نسخة احتياطية</h3>
+        <h3 id="backupModalTitle" class="text-base font-extrabold">نسخة احتياطية</h3>
         <button id="closeBackupModalBtn" type="button" class="text-lg app-muted hover:opacity-75 px-1">×</button>
       </div>
       <p id="backupModalDesc" class="text-xs app-muted leading-relaxed"></p>
       <textarea id="backupJsonTextarea" rows="6" dir="ltr" class="app-input border rounded-xl w-full p-2.5 text-[11px] font-mono bg-transparent focus:outline-none"></textarea>
       <div class="flex flex-wrap items-center justify-end gap-2">
-        <button id="backupUploadFileBtn" type="button" class="hidden app-surface-2 border px-3 py-2 text-xs font-bold rounded-xl">📂 اختار ملف</button>
-        <button id="backupCopyBtn" type="button" class="hidden accent-btn px-4 py-2 text-xs font-extrabold rounded-xl">نسخ الكود 📋</button>
-        <button id="backupApplyRestoreBtn" type="button" class="hidden accent-btn px-4 py-2 text-xs font-extrabold rounded-xl">استرجاع دابا ♻️</button>
+        <button id="backupUploadFileBtn" type="button" class="hidden app-surface-2 border px-3 py-2 text-xs font-bold rounded-xl">اختار ملف</button>
+        <button id="backupCopyBtn" type="button" class="hidden accent-btn px-4 py-2 text-xs font-extrabold rounded-xl">نسخ الكود</button>
+        <button id="backupApplyRestoreBtn" type="button" class="hidden accent-btn px-4 py-2 text-xs font-extrabold rounded-xl">استرجاع دابا</button>
       </div>
     </div>
   </div>
@@ -2379,13 +2546,23 @@
         }
       });
 
-      // Filter strictly for the currently selected day; every new day gets a fresh clean starter slot!
-      let dayItems = data.foodItems.filter(i => i.date === activeFoodDate);
-      if (dayItems.length === 0) {
-        const starter = { id: makeId('slot'), label: '', amount: '', checked: false, date: activeFoodDate };
-        data.foodItems.push(starter);
-        dayItems = [starter];
-        migrated = true;
+      const searchInp = document.getElementById('foodSearchInput');
+      const searchClear = document.getElementById('foodSearchClearBtn');
+      const q = (searchInp ? searchInp.value.trim().toLowerCase() : '');
+      if (searchClear) searchClear.classList.toggle('hidden', !q);
+
+      // Filter strictly for the currently selected day (or search across ALL days of this month!)
+      let dayItems;
+      if (q) {
+        dayItems = data.foodItems.filter(i => (i.label || '').toLowerCase().includes(q));
+      } else {
+        dayItems = data.foodItems.filter(i => i.date === activeFoodDate);
+        if (dayItems.length === 0) {
+          const starter = { id: makeId('slot'), label: '', amount: '', checked: false, date: activeFoodDate };
+          data.foodItems.push(starter);
+          dayItems = [starter];
+          migrated = true;
+        }
       }
       if (migrated) saveStore();
 
@@ -2453,7 +2630,7 @@
           renderFoodItems();
           updateMonthSummaryUI();
           if (item.checked && toNum(item.amount) > 0) {
-            showToast(`تنقص ${formatAmount(toNum(item.amount))} درهم ✅`);
+            showToast(`تنقص ${formatAmount(toNum(item.amount))} درهم`);
           }
         });
       });
@@ -3037,8 +3214,8 @@
         sDarkBtn: 'تبديل',
         sColorTitle: 'لون التطبيق',
         sDataTitle: 'البيانات والحساب',
-        sExport: '📥 تحميل CSV',
-        sLogout: '🔒 خروج',
+        sExport: 'تحميل CSV',
+        sLogout: 'خروج',
         sLangHint: 'اختار اللغة اللي بغيتي تبان بها الواجهة:',
         done: 'تم',
         logoutLabel: 'خروج',
@@ -3177,6 +3354,8 @@
       setTxt('smDebtsDesc', ex.smDebtsDesc);
       setTxt('smBudgetTitle', ex.smBudgetTitle);
       setTxt('smBudgetDesc', ex.smBudgetDesc);
+      setTxt('smNotesTitle', ex.smNotesTitle);
+      setTxt('smNotesDesc', ex.smNotesDesc);
       setTxt('smTipsTitle', ex.smTipsTitle);
       setTxt('smTipsDesc', ex.smTipsDesc);
       setTxt('smAboutTitle', ex.smAboutTitle);
@@ -3254,16 +3433,18 @@
         smDebtsDesc: 'شكون كتسالو وشكون كيسالك',
         smBudgetTitle: 'تقسيم الصالير (50/30/20)',
         smBudgetDesc: 'عرف شحال تصرف وشحال تخبّي',
+        smNotesTitle: 'مذكرة وملاحظات',
+        smNotesDesc: 'دفتر كبير وواضح تقيد فيه أي حاجة بغيتي',
         smGuideDesc: 'كيفاش تستعمل مصروفي خطوة بخطوة',
         smTipsTitle: 'نصائح ذكية للتوفير',
         smTipsDesc: 'حيل مجربة باش يبقى لك الصرف آخر الشهر',
         smAboutTitle: 'حول التطبيق والخصوصية',
         smAboutDesc: 'فين كتحفظ بياناتك ومعلومات التطبيق',
         sSecurityTitle: 'الأمان والكود السري',
-        sSecurityBtn: '🔐 تبديل الكود السري أو سؤال الأمان',
+        sSecurityBtn: 'تبديل الكود السري أو سؤال الأمان',
         sBackupTitle: 'النسخة الاحتياطية (باش ما يضيع والو)',
-        sBackupSave: '💾 حفظ نسخة',
-        sBackupRestore: '♻️ استرجاع نسخة',
+        sBackupSave: 'حفظ نسخة',
+        sBackupRestore: 'استرجاع نسخة',
         wCardLabel: 'محفظة التوفير الذكية',
         wCardTitle: 'شحال بغيتي تجمع؟',
         wDaily: 'كل نهار',
@@ -3271,11 +3452,11 @@
         wMonthly: 'كل شهر',
         wOpenGrid: 'افتح جدول مربعات التوفير (أرقام عشوائية)',
         wApplySav: 'حط المبلغ الشهري فحصالة هاد الشهر',
-        gTitle: '🎯 تحدّي التوفير',
+        gTitle: 'تحدّي التوفير',
         gGoal: 'الهدف',
         gSaved: 'د.م تخبّات',
         gLeft: 'بقا:',
-        gShuffle: '🔀 خلط',
+        gShuffle: 'خلط',
         gEasy: 'ساهل',
         gHigh: 'كبير',
         gSum: 'المجموع المضبوط:',
@@ -3292,13 +3473,13 @@
         dNamePh: 'سمية الشخص...',
         dNotePh: 'ملاحظة (اختياري)...',
         dEmpty: 'ما كاين حتى سلف أو دين حالياً.',
-        dTypeLent: '↗️ كنْسَالو (عطيتو)',
-        dTypeOwed: '↙️ كيسالني (خديت)',
+        dTypeLent: 'كنْسَالو (عطيتو)',
+        dTypeOwed: 'كيسالني (خديت)',
         subTitles: {
           general: '⚙️ الإعدادات والمظهر',
           language: '🌍 اللغة / Language',
           wallet: '💰 محفظة التوفير (1000 د.م+)',
-          'wallet-grid': '🎯 جدول مربعات التوفير',
+          'wallet-grid': 'جدول مربعات التوفير',
           debts: '🤝 دفتر الديون والسلف',
           budget: '🧮 تقسيم الصالير (50/30/20)',
           guide: '📖 شرح ودليل التطبيق',
@@ -3316,16 +3497,18 @@
         smDebtsDesc: 'تابع ما لك وما عليك بسهولة',
         smBudgetTitle: 'تقسيم الراتب (50/30/20)',
         smBudgetDesc: 'اعرف كم تنفق وكم تدخر شهرياً',
+        smNotesTitle: 'مذكرة وملاحظات',
+        smNotesDesc: 'دفتر أنيق وواضح لتدوين ملاحظاتك وأفكارك',
         smGuideDesc: 'شرح استعمال تطبيق مصروفي خطوة بخطوة',
         smTipsTitle: 'نصائح ذكية للتوفير',
         smTipsDesc: 'طرق عملية لزيادة مدخراتك',
         smAboutTitle: 'حول التطبيق والخصوصية',
         smAboutDesc: 'مكان حفظ بياناتك ومعلومات التطبيق',
         sSecurityTitle: 'الأمان والرمز السري',
-        sSecurityBtn: '🔐 تغيير الرمز السري أو سؤال الأمان',
+        sSecurityBtn: 'تغيير الرمز السري أو سؤال الأمان',
         sBackupTitle: 'النسخة الاحتياطية للبيانات',
-        sBackupSave: '💾 حفظ نسخة',
-        sBackupRestore: '♻️ استرجاع نسخة',
+        sBackupSave: 'حفظ نسخة',
+        sBackupRestore: 'استرجاع نسخة',
         wCardLabel: 'محفظة التوفير الذكية',
         wCardTitle: 'كم ترغب في ادخاره؟',
         wDaily: 'يومياً',
@@ -3333,11 +3516,11 @@
         wMonthly: 'شهرياً',
         wOpenGrid: 'افتح جدول مربعات التوفير (أرقام عشوائية)',
         wApplySav: 'إضافة المبلغ الشهري لمدخرات هذا الشهر',
-        gTitle: '🎯 تحدّي التوفير',
+        gTitle: 'تحدّي التوفير',
         gGoal: 'الهدف',
         gSaved: 'د.م مدّخرة',
         gLeft: 'المتبقي:',
-        gShuffle: '🔀 إعادة توزيع',
+        gShuffle: 'إعادة توزيع',
         gEasy: 'سهل',
         gHigh: 'مرتفع',
         gSum: 'المجموع الدقيق:',
@@ -3354,13 +3537,13 @@
         dNamePh: 'اسم الشخص...',
         dNotePh: 'ملاحظة (اختياري)...',
         dEmpty: 'لا توجد ديون أو سلف مسجّلة حالياً.',
-        dTypeLent: '↗️ لي عليه (أقرضته)',
-        dTypeOwed: '↙️ له عليّ (استلفت)',
+        dTypeLent: 'لي عليه (أقرضته)',
+        dTypeOwed: 'له عليّ (استلفت)',
         subTitles: {
           general: '⚙️ الإعدادات والمظهر',
           language: '🌍 اللغة / Language',
           wallet: '💰 محفظة التوفير (+1000 د.م)',
-          'wallet-grid': '🎯 جدول مربعات التوفير',
+          'wallet-grid': 'جدول مربعات التوفير',
           debts: '🤝 دفتر الديون والسلف',
           budget: '🧮 تقسيم الراتب (50/30/20)',
           guide: '📖 دليل استخدام التطبيق',
@@ -3378,16 +3561,18 @@
         smDebtsDesc: 'Suivez ce qu’on vous doit et vos dettes',
         smBudgetTitle: 'Répartition salaire (50/30/20)',
         smBudgetDesc: 'Savoir combien dépenser et épargner',
+        smNotesTitle: 'Bloc-notes & Mémos',
+        smNotesDesc: 'Un cahier clair et élégant pour vos notes',
         smGuideDesc: 'Guide d’utilisation pas à pas',
         smTipsTitle: 'Conseils pour économiser',
         smTipsDesc: 'Astuces simples pour finir le mois en positif',
         smAboutTitle: 'À propos & confidentialité',
         smAboutDesc: 'Où sont enregistrées vos données',
         sSecurityTitle: 'Sécurité & code PIN',
-        sSecurityBtn: '🔐 Changer le code PIN ou la question',
+        sSecurityBtn: 'Changer le code PIN ou la question',
         sBackupTitle: 'Sauvegarde des données (JSON)',
-        sBackupSave: '💾 Sauvegarder',
-        sBackupRestore: '♻️ Restaurer',
+        sBackupSave: 'Sauvegarder',
+        sBackupRestore: 'Restaurer',
         wCardLabel: 'Tirelire intelligente',
         wCardTitle: 'Combien voulez-vous épargner ?',
         wDaily: 'Par jour',
@@ -3395,11 +3580,11 @@
         wMonthly: 'Par mois',
         wOpenGrid: 'Ouvrir la grille défi d’épargne',
         wApplySav: 'Ajouter le montant mensuel à ce mois',
-        gTitle: '🎯 Défi épargne',
+        gTitle: 'Défi épargne',
         gGoal: 'Objectif',
         gSaved: 'DH épargnés',
         gLeft: 'Reste :',
-        gShuffle: '🔀 Mélanger',
+        gShuffle: 'Mélanger',
         gEasy: 'Facile',
         gHigh: 'Élevé',
         gSum: 'Total exact :',
@@ -3416,13 +3601,13 @@
         dNamePh: 'Nom de la personne...',
         dNotePh: 'Note (optionnel)...',
         dEmpty: 'Aucune dette ou prêt enregistré.',
-        dTypeLent: '↗️ On me doit (prêté)',
-        dTypeOwed: '↙️ Je dois (emprunté)',
+        dTypeLent: 'On me doit (prêté)',
+        dTypeOwed: 'Je dois (emprunté)',
         subTitles: {
           general: '⚙️ Paramètres & Apparence',
           language: '🌍 Langue / Language',
           wallet: '💰 Objectif d’épargne (1000 DH+)',
-          'wallet-grid': '🎯 Grille défi d’épargne',
+          'wallet-grid': 'Grille défi d’épargne',
           debts: '🤝 Carnet de dettes & prêts',
           budget: '🧮 Répartition salaire (50/30/20)',
           guide: '📖 Guide d’utilisation',
@@ -3457,6 +3642,7 @@
       if (sub === 'wallet') updateWalletCalc();
       if (sub === 'budget') updateSalaryCalc();
       if (sub === 'debts' && typeof renderDebts === 'function') renderDebts();
+      if (sub === 'notes' && typeof renderNotes === 'function') renderNotes();
       if (typeof setActiveBottomTab === 'function') setActiveBottomTab(sub === 'wallet' || sub === 'wallet-grid' ? 'wallet' : (sub === 'debts' ? 'debts' : 'settings'));
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
@@ -3716,7 +3902,7 @@
         emptyMsg.classList.remove('hidden');
         emptyMsg.textContent = gridFilterMode === 'done'
           ? 'مازال ما شطّبتي حتى مربع. برك على أي رقم ملي تخبّيه!'
-          : 'تبارك الله عليك! كمّلتي جميع المربعات 🎉';
+          : 'تبارك الله عليك! كمّلتي جميع المربعات';
         return;
       }
       emptyMsg.classList.add('hidden');
@@ -3747,9 +3933,9 @@
           renderSavingsGrid(grid);
           const nowDone = grid.boxes.every(b => b.checked);
           if (nowDone) {
-            showToast('مبروك! كمّلتي التحدّي وجمعتي الهدف كامل 🎉');
+            showToast('مبروك! كمّلتي التحدّي وجمعتي الهدف كامل');
           } else if (target.checked) {
-            showToast(`تخبّات ${formatAmount(target.amount)} د.م ✓`);
+            showToast(`تخبّات ${formatAmount(target.amount)} د.م`);
           }
         });
       });
@@ -3769,7 +3955,7 @@
       const doShuffle = () => {
         const grid = ensureSavingsGrid(true);
         renderSavingsGrid(grid);
-        showToast('تخلطو الأرقام من جديد بنفس المجموع 🔀');
+        showToast('تخلطو الأرقام من جديد بنفس المجموع');
       };
       if (hasChecked) {
         openConfirmModal(
@@ -3862,7 +4048,7 @@
       if (idx === -1) return;
 
       if (!oldPin || hashPin(oldPin) !== accounts[idx].pinHash) {
-        showToast('الكود السري الحالي غالط ❌');
+        showToast('الكود السري الحالي غالط');
         return;
       }
       if (!newPin && !newQ) {
@@ -3891,7 +4077,7 @@
       saveAccounts(accounts);
       currentAccount = accounts[idx];
       closeSecurityModal();
-      showToast('تحدّثات إعدادات الأمان بنجاح 🔐');
+      showToast('تحدّثات إعدادات الأمان بنجاح');
     });
 
     // --- BACKUP & RESTORE (JSON FILE + COPY/PASTE FALLBACK) ---
@@ -3918,11 +4104,11 @@
       try {
         parsed = JSON.parse(rawText);
       } catch (e) {
-        showToast('كود النسخة الاحتياطية ما صحيحش ❌');
+        showToast('كود النسخة الاحتياطية ما صحيحش');
         return false;
       }
       if (!parsed || parsed.app !== 'masroufi' || !parsed.data || typeof parsed.data !== 'object') {
-        showToast('هاد الملف ماشي نسخة ديال مصروفي ❌');
+        showToast('هاد الملف ماشي نسخة ديال مصروفي');
         return false;
       }
       Object.entries(parsed.data).forEach(([k, v]) => {
@@ -3942,7 +4128,7 @@
         renderMonthsDashboard();
       }
       if (typeof renderDebts === 'function') renderDebts();
-      showToast('ترجّعات جميع البيانات بنجاح ♻️');
+      showToast('ترجّعات جميع البيانات بنجاح');
       return true;
     }
 
@@ -3953,13 +4139,13 @@
       backupUploadFileBtn.classList.add('hidden');
       backupApplyRestoreBtn.classList.add('hidden');
       if (mode === 'export') {
-        document.getElementById('backupModalTitle').textContent = '💾 حفظ نسخة احتياطية';
+        document.getElementById('backupModalTitle').textContent = 'حفظ نسخة احتياطية';
         document.getElementById('backupModalDesc').textContent = 'تم تجهيز النسخة! نسخ هاد الكود وحطو فملاحظات الأيفون (Notes) باش إلا بدلتي التليفون ترجع بياناتك فثانية.';
         backupTextarea.value = buildBackupPayload();
         backupTextarea.readOnly = true;
         backupCopyBtn.classList.remove('hidden');
       } else {
-        document.getElementById('backupModalTitle').textContent = '♻️ استرجاع نسخة احتياطية';
+        document.getElementById('backupModalTitle').textContent = 'استرجاع نسخة احتياطية';
         document.getElementById('backupModalDesc').textContent = 'اختار ملف JSON ديال النسخة أو لصّق الكود هنا لتحت:';
         backupTextarea.value = '';
         backupTextarea.readOnly = false;
@@ -3997,11 +4183,11 @@
       backupTextarea.select();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(backupTextarea.value)
-          .then(() => showToast('تنسخ كود النسخة الاحتياطية 📋'))
-          .catch(() => { document.execCommand('copy'); showToast('تنسخ كود النسخة 📋'); });
+          .then(() => showToast('تنسخ كود النسخة الاحتياطية'))
+          .catch(() => { document.execCommand('copy'); showToast('تنسخ كود النسخة'); });
       } else {
         document.execCommand('copy');
-        showToast('تنسخ كود النسخة 📋');
+        showToast('تنسخ كود النسخة');
       }
     });
 
@@ -4130,7 +4316,7 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <strong class="text-xs font-extrabold ${item.type === 'lent' ? 'text-emerald-600' : 'text-rose-500'} ${item.paid ? 'line-through' : ''}">${formatAmount(item.amount)} د.م</strong>
-            <button type="button" data-del-debt="${item.id}" class="text-rose-500/80 hover:text-rose-600 text-xs font-bold px-1.5 py-1 rounded-lg hover:bg-rose-500/10 transition" aria-label="مسح">🗑️</button>
+            <button type="button" data-del-debt="${item.id}" class="text-rose-500/80 hover:text-rose-600 text-xs font-bold px-1.5 py-1 rounded-lg hover:bg-rose-500/10 transition" aria-label="مسح">✕</button>
           </div>
         </div>
       `).join('');
@@ -4154,7 +4340,7 @@
           openConfirmModal('مسح السلف', 'واش متأكد بغيتي تمسح هاد السطر من دفتر الديون؟', () => {
             saveDebts(loadDebts().filter(d => d.id !== id));
             renderDebts();
-            showToast('تم المسح 🗑️');
+            showToast('تم المسح');
           });
         });
       });
@@ -4185,7 +4371,7 @@
       amtEl.value = '';
       noteEl.value = '';
       renderDebts();
-      showToast('تزاد فدفتر الديون 🤝');
+      showToast('تزاد فدفتر الديون');
     });
 
   
@@ -4260,6 +4446,394 @@
     if (_appEl) _appObs.observe(_appEl, { attributes: true, attributeFilter: ['class'] });
     syncBottomNavVisibility();
     updateBottomNavLabels();
+
+  
+    // --- DELETE ACCOUNT PERMANENTLY ---
+    document.getElementById('deleteAccountBtn')?.addEventListener('click', () => {
+      if (!currentAccount) return;
+      const acctId = currentAccount.id;
+      const acctName = currentAccount.name;
+      openConfirmModal(
+        'حذف الحساب بالكامل',
+        `واش متأكد بغيتي تحذف حساب "${acctName}" وجميع المصاريف والديون ديالو نهائياً؟ ما غتقدرش ترجّعهم من بعد.`,
+        () => {
+          const remaining = loadAccounts().filter(a => a.id !== acctId);
+          saveAccounts(remaining);
+          // Delete all per-account keys cleanly
+          const prefix = `masroufi_u_${acctId}_`;
+          const toRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(prefix)) toRemove.push(k);
+          }
+          toRemove.forEach(k => localStorage.removeItem(k));
+          clearSession();
+          currentAccount = null;
+          activeMonth = null;
+          document.getElementById('settingsView').classList.add('hidden');
+          document.getElementById('appContainer').classList.add('hidden');
+          document.getElementById('bottomNavBar')?.classList.add('hidden');
+          document.getElementById('authScreen').classList.remove('hidden');
+          if (typeof renderAuthMode === 'function') renderAuthMode();
+          showToast('تم حذف الحساب نهائياً');
+        }
+      );
+    });
+
+    // --- FOOD QUICK SEARCH ---
+    document.getElementById('foodSearchInput')?.addEventListener('input', () => {
+      renderFoodItems();
+    });
+    document.getElementById('foodSearchClearBtn')?.addEventListener('click', () => {
+      const inp = document.getElementById('foodSearchInput');
+      if (inp) inp.value = '';
+      renderFoodItems();
+    });
+
+    // --- AUTO-ROLLOVER FOOD DAY AT MIDNIGHT ---
+    let lastKnownToday = getTodayKey();
+    function checkMidnightRollover() {
+      const nowToday = getTodayKey();
+      if (nowToday !== lastKnownToday) {
+        if (activeFoodDate === lastKnownToday) {
+          activeFoodDate = nowToday;
+          if (activeMonth) renderFoodItems();
+        }
+        lastKnownToday = nowToday;
+      }
+    }
+    setInterval(checkMidnightRollover, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkMidnightRollover();
+    });
+
+  
+    // --- LINED PAPER NOTEBOOK / NOTES ---
+    let activeNoteId = null;
+
+    function loadNotes() {
+      try {
+        const raw = localStorage.getItem(storageKeyFor('notes'));
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+      return [{
+        id: 'n_default',
+        title: 'ملاحظات عامة',
+        body: '',
+        updatedAt: new Date().toLocaleDateString('fr-MA')
+      }];
+    }
+
+    function saveNotes(list) {
+      try {
+        localStorage.setItem(storageKeyFor('notes'), JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function renderNotes() {
+      const list = loadNotes();
+      if (!activeNoteId || !list.some(n => n.id === activeNoteId)) {
+        activeNoteId = list[0].id;
+      }
+      const current = list.find(n => n.id === activeNoteId) || list[0];
+
+      const tabsWrap = document.getElementById('notesTabsWrap');
+      if (tabsWrap) {
+        tabsWrap.innerHTML = list.map(n => `
+          <button type="button" data-note-id="${n.id}" class="note-chip ${n.id === activeNoteId ? 'active' : ''}">
+            ${escapeHtml((n.title || 'بدون عنوان').slice(0, 18))}
+          </button>
+        `).join('');
+        tabsWrap.querySelectorAll('[data-note-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeNoteId = btn.dataset.noteId;
+            renderNotes();
+          });
+        });
+      }
+
+      const titleInp = document.getElementById('noteTitleInput');
+      const bodyInp = document.getElementById('noteBodyInput');
+      const dateLbl = document.getElementById('noteDateLabel');
+      const countLbl = document.getElementById('noteCountLabel');
+      if (titleInp && document.activeElement !== titleInp) titleInp.value = current.title || '';
+      if (bodyInp && document.activeElement !== bodyInp) bodyInp.value = current.body || '';
+      if (dateLbl) dateLbl.textContent = current.updatedAt ? `آخر تعديل: ${current.updatedAt}` : '';
+      if (countLbl) countLbl.textContent = `${(current.body || '').length} حرف`;
+    }
+
+    let _noteSaveTimer = null;
+    function scheduleNoteSave() {
+      const status = document.getElementById('noteSavedStatus');
+      if (status) status.textContent = 'كيتحفظ...';
+      clearTimeout(_noteSaveTimer);
+      _noteSaveTimer = setTimeout(() => {
+        const list = loadNotes();
+        const idx = list.findIndex(n => n.id === activeNoteId);
+        if (idx === -1) return;
+        const titleInp = document.getElementById('noteTitleInput');
+        const bodyInp = document.getElementById('noteBodyInput');
+        list[idx].title = titleInp ? titleInp.value : list[idx].title;
+        list[idx].body = bodyInp ? bodyInp.value : list[idx].body;
+        list[idx].updatedAt = new Date().toLocaleDateString('fr-MA');
+        saveNotes(list);
+        if (status) status.textContent = 'محفوظة';
+        const countLbl = document.getElementById('noteCountLabel');
+        if (countLbl) countLbl.textContent = `${(list[idx].body || '').length} حرف`;
+        const dateLbl = document.getElementById('noteDateLabel');
+        if (dateLbl) dateLbl.textContent = `آخر تعديل: ${list[idx].updatedAt}`;
+        // Refresh active tab title smoothly
+        const activeTab = document.querySelector(`#notesTabsWrap [data-note-id="${activeNoteId}"]`);
+        if (activeTab) activeTab.textContent = (list[idx].title || 'بدون عنوان').slice(0, 18);
+      }, 220);
+    }
+
+    document.getElementById('noteTitleInput')?.addEventListener('input', scheduleNoteSave);
+    document.getElementById('noteBodyInput')?.addEventListener('input', scheduleNoteSave);
+
+    document.getElementById('addNoteBtn')?.addEventListener('click', () => {
+      const list = loadNotes();
+      const newNote = {
+        id: 'n_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        title: `ورقة ${list.length + 1}`,
+        body: '',
+        updatedAt: new Date().toLocaleDateString('fr-MA')
+      };
+      list.unshift(newNote);
+      saveNotes(list);
+      activeNoteId = newNote.id;
+      renderNotes();
+      document.getElementById('noteTitleInput')?.focus();
+      showToast('تزادت ورقة جديدة');
+    });
+
+    document.getElementById('deleteNoteBtn')?.addEventListener('click', () => {
+      const list = loadNotes();
+      if (list.length <= 1) {
+        openConfirmModal('مسح الملاحظة', 'واش بغيتي تفرّغ هاد الورقة؟', () => {
+          list[0].title = 'ملاحظات عامة';
+          list[0].body = '';
+          list[0].updatedAt = new Date().toLocaleDateString('fr-MA');
+          saveNotes(list);
+          renderNotes();
+          showToast('تفرّغات الورقة');
+        });
+        return;
+      }
+      openConfirmModal('مسح الملاحظة', 'واش متأكد بغيتي تمسح هاد الورقة نهائياً؟', () => {
+        const next = list.filter(n => n.id !== activeNoteId);
+        saveNotes(next);
+        activeNoteId = next[0].id;
+        renderNotes();
+        showToast('تم مسح الورقة');
+      });
+    });
+
+  
+    // --- SUPABASE CLOUD SYNC (EMAIL AUTH + AUTO-BACKUP TO masroufi_data) ---
+    const SUPABASE_URL = 'https://kksmctukyklmsybdjcaw.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_BKgoSW8YitF0ofCIJkNOMQ_LbnxlEgL';
+    let sbClient = null;
+    let sbUser = null;
+    let sbPushTimer = null;
+
+    function initSupabaseClient() {
+      if (sbClient) return sbClient;
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+          sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        } catch (e) {
+          sbClient = null;
+        }
+      }
+      return sbClient;
+    }
+
+    function updateSupabaseUI(user) {
+      sbUser = user || null;
+      const badge = document.getElementById('sbStatusBadge');
+      const form = document.getElementById('sbAuthForm');
+      const conn = document.getElementById('sbConnectedView');
+      const emailEl = document.getElementById('sbUserEmail');
+      if (!badge || !form || !conn) return;
+      if (sbUser) {
+        badge.textContent = 'متصل بالسحابة';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        form.classList.add('hidden');
+        conn.classList.remove('hidden');
+        if (emailEl) emailEl.textContent = sbUser.email || '';
+      } else {
+        badge.textContent = 'غير متصل';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full app-surface-2 app-muted';
+        form.classList.remove('hidden');
+        conn.classList.add('hidden');
+      }
+    }
+
+    function collectMasroufiCloudPayload() {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('masroufi_')) {
+          data[k] = localStorage.getItem(k);
+        }
+      }
+      return { app: 'masroufi', version: 1, savedAt: new Date().toISOString(), data };
+    }
+
+    async function pushToSupabase(silent = false) {
+      const client = initSupabaseClient();
+      if (!client || !sbUser) return false;
+      const payload = collectMasroufiCloudPayload();
+      const { error } = await client
+        .from('masroufi_data')
+        .upsert({ user_id: sbUser.id, payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      const lastEl = document.getElementById('sbLastSync');
+      if (error) {
+        if (!silent) showToast('وقع مشكل فرفع البيانات: ' + (error.message || ''));
+        return false;
+      }
+      if (lastEl) lastEl.textContent = 'تزامن: ' + new Date().toLocaleTimeString('fr-MA', { hour: '2-digit', minute: '2-digit' });
+      if (!silent) showToast('ترفّعات بياناتك للسحابة بنجاح');
+      return true;
+    }
+
+    async function pullFromSupabase(silent = false) {
+      const client = initSupabaseClient();
+      if (!client || !sbUser) return false;
+      const { data: row, error } = await client
+        .from('masroufi_data')
+        .select('payload, updated_at')
+        .eq('user_id', sbUser.id)
+        .maybeSingle();
+      if (error) {
+        if (!silent) showToast('وقع مشكل فسحب البيانات: ' + (error.message || ''));
+        return false;
+      }
+      if (!row || !row.payload || !row.payload.data) {
+        if (!silent) showToast('ما كاينة حتى نسخة محفوظة فالسحابة مازال');
+        return false;
+      }
+      Object.entries(row.payload.data).forEach(([k, v]) => {
+        if (k.startsWith('masroufi_') && typeof v === 'string') {
+          localStorage.setItem(k, v);
+        }
+      });
+      store = loadStore();
+      catPrefs = loadCatPrefs();
+      prefs = loadPrefs();
+      applyPrefs();
+      applyLanguage();
+      if (activeMonth) {
+        renderMonthDetail();
+      } else {
+        renderMonthsDashboard();
+      }
+      if (typeof renderDebts === 'function') renderDebts();
+      if (typeof renderNotes === 'function') renderNotes();
+      const lastEl = document.getElementById('sbLastSync');
+      if (lastEl) lastEl.textContent = 'تم السحب';
+      if (!silent) showToast('تسحبات بياناتك من السحابة بنجاح');
+      return true;
+    }
+
+    function scheduleAutoCloudSync() {
+      if (!sbUser) return;
+      clearTimeout(sbPushTimer);
+      sbPushTimer = setTimeout(() => { pushToSupabase(true); }, 1800);
+    }
+
+    // Hook auto-sync cleanly into saveStore()
+    const _origSaveStore = saveStore;
+    saveStore = function() {
+      _origSaveStore();
+      scheduleAutoCloudSync();
+    };
+
+    document.getElementById('sbLoginBtn')?.addEventListener('click', async () => {
+      const client = initSupabaseClient();
+      if (!client) { showToast('مكتبة Supabase ما تحملاتش (تحقق من الأنترنيت)'); return; }
+      const email = document.getElementById('sbEmailInput').value.trim();
+      const password = document.getElementById('sbPassInput').value;
+      if (!email || password.length < 6) {
+        showToast('دخل إيميل صحيح وكلمة سر فيها 6 حروف أو أكثر');
+        return;
+      }
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) {
+        showToast('خطأ فالدخول: ' + (error.message || 'تأكد من المعلومات'));
+        return;
+      }
+      updateSupabaseUI(data.user);
+      const pulled = await pullFromSupabase(true);
+      if (pulled) {
+        showToast('تم الدخول ومزامنة بياناتك من السحابة');
+      } else {
+        await pushToSupabase(true);
+        showToast('تم الدخول وحفظ بياناتك فالسحابة');
+      }
+    });
+
+    document.getElementById('sbSignupBtn')?.addEventListener('click', async () => {
+      const client = initSupabaseClient();
+      if (!client) { showToast('مكتبة Supabase ما تحملاتش (تحقق من الأنترنيت)'); return; }
+      const email = document.getElementById('sbEmailInput').value.trim();
+      const password = document.getElementById('sbPassInput').value;
+      if (!email || password.length < 6) {
+        showToast('دخل إيميل صحيح وكلمة سر فيها 6 حروف أو أكثر');
+        return;
+      }
+      const { data, error } = await client.auth.signUp({ email, password });
+      if (error) {
+        showToast('خطأ فإنشاء الحساب: ' + (error.message || ''));
+        return;
+      }
+      if (data.session && data.user) {
+        updateSupabaseUI(data.user);
+        await pushToSupabase(true);
+        showToast('تم إنشاء الحساب السحابي ورفع بياناتك');
+      } else {
+        showToast('تحقق من الإيميل ديالك لتأكيد الحساب ثم دير دخول');
+      }
+    });
+
+    document.getElementById('sbResetBtn')?.addEventListener('click', async () => {
+      const client = initSupabaseClient();
+      if (!client) { showToast('تحقق من الأنترنيت الأول'); return; }
+      const email = document.getElementById('sbEmailInput').value.trim();
+      if (!email) {
+        showToast('كتب الإيميل ديالك الفوق الأول');
+        return;
+      }
+      const { error } = await client.auth.resetPasswordForEmail(email);
+      if (error) {
+        showToast('تعذر الإرسال: ' + (error.message || ''));
+      } else {
+        showToast('صيفطنا لك رابط تغيير كلمة السر لإيميلك');
+      }
+    });
+
+    document.getElementById('sbPushBtn')?.addEventListener('click', () => pushToSupabase(false));
+    document.getElementById('sbPullBtn')?.addEventListener('click', () => pullFromSupabase(false));
+    document.getElementById('sbLogoutBtn')?.addEventListener('click', async () => {
+      const client = initSupabaseClient();
+      if (client) await client.auth.signOut();
+      updateSupabaseUI(null);
+      showToast('خرجتي من المزامنة السحابية (البيانات المحلية باقية)');
+    });
+
+    // Restore Supabase session silently on app load
+    (async function restoreSbSession() {
+      const client = initSupabaseClient();
+      if (!client) return;
+      try {
+        const { data } = await client.auth.getSession();
+        if (data && data.session && data.session.user) {
+          updateSupabaseUI(data.session.user);
+        }
+      } catch (e) {}
+    })();
 
   </script>
 </body>
