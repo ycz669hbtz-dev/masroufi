@@ -530,14 +530,16 @@
       <!-- LOGIN FORM (Strict matching: name + code required) -->
       <form id="loginForm" class="space-y-3.5">
         <div>
-          <label for="loginNameInput" class="block text-xs font-semibold mb-1.5">السمية (اسم المستخدم)</label>
+          <label for="loginNameInput" class="block text-xs font-semibold mb-1.5">البريد الإلكتروني (Gmail) أو السمية</label>
           <input
             id="loginNameInput"
             type="text"
-            maxlength="40"
-            placeholder="كتب سمية حسابك..."
+            maxlength="80"
+            placeholder="example@gmail.com"
+            autocomplete="username"
+            dir="ltr"
             required
-            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition"
+            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition text-left"
           />
         </div>
         <div>
@@ -584,12 +586,12 @@
           />
         </div>
         <div>
-          <label for="signupPinInput" class="block text-xs font-semibold mb-1.5">الكود السري (4 حروف/أرقام على الأقل)</label>
+          <label for="signupPinInput" class="block text-xs font-semibold mb-1.5">الكود السري (6 حروف/أرقام على الأقل)</label>
           <div class="relative">
             <input
               id="signupPinInput"
               type="password"
-              minlength="4"
+              minlength="6"
               maxlength="20"
               placeholder="••••"
               required
@@ -604,7 +606,7 @@
           <input
             id="signupPinConfirmInput"
             type="password"
-            minlength="4"
+            minlength="6"
             maxlength="20"
             placeholder="••••"
             required
@@ -612,22 +614,19 @@
             class="app-input w-full px-3.5 py-2.5 text-center tracking-widest text-base font-bold rounded-xl border transition"
           />
         </div>
-        <div class="pt-1 border-t space-y-2.5" style="border-color: var(--border)">
-          <div class="text-[11px] font-bold app-muted">🛡️ سؤال الأمان (باش ترجع الكود إلا نسيتيه)</div>
-          <select id="signupSecQuestion" class="app-input w-full px-3 py-2.5 text-sm rounded-xl border transition">
-            <option value="شنو المدينة اللي تزاديتي فيها؟">شنو المدينة اللي تزاديتي فيها؟</option>
-            <option value="شنو سمية أعز صاحب عندك؟">شنو سمية أعز صاحب عندك؟</option>
-            <option value="شنو الأكلة المفضلة عندك؟">شنو الأكلة المفضلة عندك؟</option>
-            <option value="شنو سمية أول مدرسة ديالك؟">شنو سمية أول مدرسة ديالك؟</option>
-          </select>
+        <div>
+          <label for="signupEmailInput" class="block text-xs font-semibold mb-1.5">البريد الإلكتروني (Gmail)</label>
           <input
-            id="signupSecAnswer"
-            type="text"
-            maxlength="60"
-            placeholder="الجواب السري ديالك..."
+            id="signupEmailInput"
+            type="email"
+            maxlength="80"
+            placeholder="example@gmail.com"
+            autocomplete="email"
+            dir="ltr"
             required
-            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition"
+            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition text-left"
           />
+          <p class="text-[11px] app-muted mt-1">باش ترجع حسابك وبياناتك بسهولة إلا نسيتي الكود أو بدلتي التيليفون</p>
         </div>
         <p id="signupError" class="text-xs font-medium text-rose-500 hidden"></p>
         <button type="submit" class="accent-btn w-full py-3 rounded-xl active:scale-[0.99] font-bold text-sm shadow-sm transition">
@@ -635,48 +634,64 @@
         </button>
       </form>
 
-      <!-- FORGOT CODE / RECOVERY FORM -->
+      <!-- FORGOT CODE / GMAIL RECOVERY FORM -->
       <form id="forgotForm" class="space-y-3.5 hidden">
-        <div id="forgotStep1" class="space-y-3">
-          <div class="text-xs app-muted">دخل سمية حسابك باش نطلعو لك سؤال الأمان:</div>
+        <div class="text-xs app-muted leading-relaxed">دخل الـ Gmail ديالك باش نصيفطو لك رابط إعادة تعيين الكود السري مباشرة:</div>
+        <div>
+          <label for="forgotEmailInput" class="block text-xs font-semibold mb-1.5">البريد الإلكتروني (Gmail)</label>
           <input
-            id="forgotNameInput"
-            type="text"
-            maxlength="40"
-            placeholder="سمية حسابك..."
-            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition"
-          />
-          <button id="forgotFindBtn" type="button" class="accent-btn w-full py-2.5 rounded-xl text-sm font-bold transition">
-            التالي
-          </button>
-        </div>
-
-        <div id="forgotStep2" class="space-y-3 hidden">
-          <div class="accent-badge border rounded-2xl p-3 text-xs font-bold text-center" id="forgotQuestionText"></div>
-          <input
-            id="forgotAnswerInput"
-            type="text"
-            maxlength="60"
-            placeholder="كتب الجواب السري..."
-            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition"
-          />
-          <input
-            id="forgotNewPinInput"
-            type="password"
-            minlength="4"
-            maxlength="20"
-            placeholder="الكود السري الجديد (4 أرقام+)"
+            id="forgotEmailInput"
+            type="email"
+            maxlength="80"
+            placeholder="example@gmail.com"
+            autocomplete="email"
             dir="ltr"
-            class="app-input w-full px-3.5 py-2.5 text-center tracking-widest text-base font-bold rounded-xl border transition"
+            required
+            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition text-left"
           />
-          <button type="submit" class="accent-btn w-full py-3 rounded-xl text-sm font-bold transition">
-            تغيير الكود ودخول ✅
-          </button>
         </div>
-
+        <button id="forgotSendBtn" type="submit" class="accent-btn w-full py-3 rounded-xl text-sm font-bold transition">
+          صيفط رابط الاسترجاع لـ Gmail
+        </button>
+        <p id="forgotSuccess" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hidden"></p>
         <p id="forgotError" class="text-xs font-medium text-rose-500 hidden"></p>
         <button id="backFromForgotBtn" type="button" class="w-full py-2 text-xs font-semibold app-muted hover:opacity-80 transition">
           → رجوع لتسجيل الدخول
+        </button>
+      </form>
+
+      <!-- PASSWORD RECOVERY FORM (Shown when returning via Gmail reset link) -->
+      <form id="recoveryForm" class="space-y-3.5 hidden">
+        <div class="text-xs app-muted leading-relaxed">دخل الكود السري الجديد ديال حسابك (6 حروف أو أرقام على الأقل):</div>
+        <div>
+          <label for="recoveryNewPinInput" class="block text-xs font-semibold mb-1.5">الكود السري الجديد</label>
+          <input
+            id="recoveryNewPinInput"
+            type="password"
+            minlength="6"
+            maxlength="20"
+            placeholder="••••••"
+            dir="ltr"
+            required
+            class="app-input w-full px-3.5 py-2.5 text-center tracking-widest text-base font-bold rounded-xl border transition"
+          />
+        </div>
+        <div>
+          <label for="recoveryConfPinInput" class="block text-xs font-semibold mb-1.5">تأكيد الكود الجديد</label>
+          <input
+            id="recoveryConfPinInput"
+            type="password"
+            minlength="6"
+            maxlength="20"
+            placeholder="••••••"
+            dir="ltr"
+            required
+            class="app-input w-full px-3.5 py-2.5 text-center tracking-widest text-base font-bold rounded-xl border transition"
+          />
+        </div>
+        <p id="recoveryError" class="text-xs font-medium text-rose-500 hidden"></p>
+        <button type="submit" class="accent-btn w-full py-3 rounded-xl text-sm font-bold transition">
+          حفظ الكود الجديد والدخول
         </button>
       </form>
 
@@ -1518,18 +1533,9 @@
         </div>
         <hr class="opacity-15" />
         <div>
-          <label id="secQLabel" class="block font-bold mb-1">سؤال الأمان (اختياري للتحديث)</label>
-          <select id="secQuestionSelect" class="app-input border rounded-xl w-full px-3 py-2 text-xs font-bold bg-transparent focus:outline-none">
-            <option value="">خلي السؤال القديم كيف ما هو</option>
-            <option value="شنو هي سمية أول مدرسة قريتي فيها؟">شنو هي سمية أول مدرسة قريتي فيها؟</option>
-            <option value="شنو هي المدينة اللي تزاديتي فيها؟">شنو هي المدينة اللي تزاديتي فيها؟</option>
-            <option value="شنو هو الماكلة المفضلة عندك؟">شنو هو الماكلة المفضلة عندك؟</option>
-            <option value="شنو هي سمية أعز صديق عندك؟">شنو هي سمية أعز صديق عندك؟</option>
-          </select>
-        </div>
-        <div>
-          <label id="secALabel" class="block font-bold mb-1">الجواب الجديد</label>
-          <input id="secAnswerInput" type="text" placeholder="اكتب الجواب إلا بدلتي السؤال" class="app-input border rounded-xl w-full px-3 py-2 bg-transparent focus:outline-none" />
+          <label id="secEmailLabel" class="block font-bold mb-1">البريد الإلكتروني (Gmail)</label>
+          <input id="secEmailInput" type="email" dir="ltr" placeholder="example@gmail.com" class="app-input border rounded-xl w-full px-3 py-2 bg-transparent focus:outline-none text-left" />
+          <p class="text-[10px] app-muted mt-1">كنستعملوه باش نصيفطو لك رابط استرجاع الكود إلا نسيتيه</p>
         </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-1">
@@ -2080,30 +2086,45 @@
       const loginForm = document.getElementById('loginForm');
       const signupForm = document.getElementById('signupForm');
       const forgotForm = document.getElementById('forgotForm');
+      const recoveryForm = document.getElementById('recoveryForm');
       const subtitle = document.getElementById('authSubtitle');
       document.getElementById('loginError').classList.add('hidden');
       document.getElementById('signupError').classList.add('hidden');
       document.getElementById('forgotError').classList.add('hidden');
+      document.getElementById('forgotSuccess')?.classList.add('hidden');
+      document.getElementById('recoveryError')?.classList.add('hidden');
 
       loginForm.classList.add('hidden');
       signupForm.classList.add('hidden');
       forgotForm.classList.add('hidden');
+      recoveryForm?.classList.add('hidden');
 
       if (mode === 'signup') {
         badge.textContent = 'إنشاء حسابك الأول';
-        subtitle.textContent = 'مرحباً بك! أنشئ حسابك مرة وحدة باش تبدا';
+        subtitle.textContent = 'مرحباً بك! أنشئ حسابك بـ Gmail ديالك باش تبدا';
         signupForm.classList.remove('hidden');
       } else if (mode === 'forgot') {
-        badge.textContent = 'استرجاع الكود السري';
-        subtitle.textContent = 'جاوب على سؤال الأمان وبدّل الكود بلا ما يضيع والو';
+        badge.textContent = 'استرجاع الكود عبر Gmail';
+        subtitle.textContent = 'غادي نصيفطو لك رابط تغيير الكود فالإيميل ديالك';
         forgotForm.classList.remove('hidden');
-        document.getElementById('forgotStep1').classList.remove('hidden');
-        document.getElementById('forgotStep2').classList.add('hidden');
-        const lastU = loadLastUsername();
-        document.getElementById('forgotNameInput').value = lastU || '';
+        const accounts = loadAccounts();
+        const loginVal = (document.getElementById('loginNameInput')?.value || '').trim();
+        const emailInp = document.getElementById('forgotEmailInput');
+        if (emailInp) {
+          if (loginVal.includes('@')) {
+            emailInp.value = loginVal;
+          } else {
+            const matched = accounts.find(a => a.email) || null;
+            emailInp.value = matched?.email || '';
+          }
+        }
+      } else if (mode === 'recovery') {
+        badge.textContent = 'تغيير الكود السري';
+        subtitle.textContent = 'ختار كود سري جديد لحسابك';
+        recoveryForm?.classList.remove('hidden');
       } else {
         badge.textContent = 'تسجيل الدخول';
-        subtitle.textContent = 'دخل الكود السري ديالك باش تفتح حسابك';
+        subtitle.textContent = 'دخل الـ Gmail والكود السري باش تفتح حسابك';
         loginForm.classList.remove('hidden');
         const lastU = loadLastUsername();
         const nameInp = document.getElementById('loginNameInput');
@@ -2282,6 +2303,7 @@
       const tickColor = prefs.dark ? '#94a3b8' : '#64748b';
       const gridColor = prefs.dark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
 
+      if (typeof Chart === 'undefined') return;
       const ctx = document.getElementById('yearComparisonChart').getContext('2d');
       yearChartInstance = new Chart(ctx, {
         type: 'bar',
@@ -2814,9 +2836,10 @@
       });
     });
 
-    document.getElementById('signupForm').addEventListener('submit', (e) => {
+    document.getElementById('signupForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('signupNameInput').value.trim();
+      const email = document.getElementById('signupEmailInput').value.trim().toLowerCase();
       const pin = document.getElementById('signupPinInput').value.trim();
       const pinConfirm = document.getElementById('signupPinConfirmInput').value.trim();
       const errEl = document.getElementById('signupError');
@@ -2826,8 +2849,13 @@
         errEl.classList.remove('hidden');
         return;
       }
-      if (pin.length < 4) {
-        errEl.textContent = 'الكود السري خاصو يكون فيه 4 حروف أو أرقام على الأقل.';
+      if (!email || !email.includes('@') || !email.includes('.')) {
+        errEl.textContent = 'دخل بريد إلكتروني (Gmail) صحيح.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (pin.length < 6) {
+        errEl.textContent = 'الكود السري خاصو يكون فيه 6 حروف أو أرقام على الأقل.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -2839,126 +2867,235 @@
 
       const accounts = loadAccounts();
       const usernameKey = normalizeUsername(name);
-      if (accounts.some(acc => acc.usernameKey === usernameKey)) {
-        errEl.textContent = 'هاد السمية مستعملة من قبل — ختار سمية أخرى أو دخل من تبويب تسجيل الدخول.';
+      if (accounts.some(acc => acc.usernameKey === usernameKey || (acc.email && acc.email.toLowerCase() === email))) {
+        errEl.textContent = 'هاد الحساب أو الإيميل مستعمل من قبل — دخل من شاشة تسجيل الدخول.';
         errEl.classList.remove('hidden');
         return;
       }
 
       errEl.classList.add('hidden');
-      const secQuestion = document.getElementById('signupSecQuestion').value;
-      const secAnswer = document.getElementById('signupSecAnswer').value.trim().toLowerCase();
-      if (secAnswer.length < 2) {
-        errEl.textContent = 'كتب جواب سؤال الأمان (باش تقدر ترجع الكود إلا نسيتيه).';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
       const newAcc = {
         id: makeId('u'),
         name,
+        email,
         usernameKey,
         pinHash: hashPin(pin),
-        secQuestion,
-        secAnswerHash: hashPin(secAnswer),
         createdAt: Date.now()
       };
       accounts.push(newAcc);
       saveAccounts(accounts);
-      saveLastUsername(name);
+      saveLastUsername(email);
       saveSession(newAcc.id);
       unlockAccount(newAcc, true);
-      showToast(`تنشأ حسابك بنجاح يا ${name} — ختار أول شهر ✅`);
+
+      // Register in Supabase Auth automatically for Gmail recovery & cloud sync
+      const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+      if (client) {
+        try {
+          const { data } = await client.auth.signUp({ email, password: pin });
+          if (data && data.session && data.user) {
+            if (typeof updateSupabaseUI === 'function') updateSupabaseUI(data.user);
+            if (typeof pushToSupabase === 'function') await pushToSupabase(true);
+            showToast(`تنشأ حسابك وتربط بـ Gmail بنجاح يا ${name}`);
+            return;
+          } else if (data && data.user) {
+            showToast('تنشأ حسابك — تحقق من Gmail ديالك لتأكيد الإيميل');
+            return;
+          }
+        } catch (err) {}
+      }
+      showToast(`تنشأ حسابك بنجاح يا ${name}`);
     });
 
-    document.getElementById('loginForm').addEventListener('submit', (e) => {
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = document.getElementById('loginNameInput').value.trim();
+      const identifier = document.getElementById('loginNameInput').value.trim();
+      const identifierLower = identifier.toLowerCase();
       const pin = document.getElementById('loginPinInput').value.trim();
       const errEl = document.getElementById('loginError');
 
       const accounts = loadAccounts();
-      const usernameKey = normalizeUsername(name);
-      const matched = accounts.find(acc => acc.usernameKey === usernameKey);
+      const usernameKey = normalizeUsername(identifier);
+      const matched = accounts.find(acc =>
+        acc.usernameKey === usernameKey ||
+        (acc.email && acc.email.toLowerCase() === identifierLower)
+      );
+      const rememberMe = document.getElementById('rememberMeChk').checked;
 
-      if (!matched || matched.pinHash !== hashPin(pin)) {
-        errEl.textContent = 'السمية أو الكود السري غالط — ما يمكنش الدخول إلا بحساب مسجل.';
-        errEl.classList.remove('hidden');
+      // 1) Fast local match
+      if (matched && matched.pinHash === hashPin(pin)) {
+        errEl.classList.add('hidden');
+        saveLastUsername(matched.email || matched.name);
+        if (rememberMe) saveSession(matched.id);
+        else clearSession();
+        unlockAccount(matched, false);
+        showToast(`مرحباً ${matched.name}`);
+        // Keep Supabase session in sync silently if email exists
+        const loginEmail = matched.email || (identifierLower.includes('@') ? identifierLower : '');
+        const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+        if (client && loginEmail) {
+          try {
+            const { data } = await client.auth.signInWithPassword({ email: loginEmail, password: pin });
+            if (data && data.user && typeof updateSupabaseUI === 'function') updateSupabaseUI(data.user);
+          } catch (err) {}
+        }
         return;
       }
 
-      errEl.classList.add('hidden');
-      saveLastUsername(matched.name);
-      if (document.getElementById('rememberMeChk').checked) {
-        saveSession(matched.id);
-      } else {
-        clearSession();
+      // 2) Fallback: Supabase Gmail login (for new device or after Gmail password reset)
+      const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+      if (client && identifierLower.includes('@')) {
+        try {
+          const { data, error } = await client.auth.signInWithPassword({ email: identifierLower, password: pin });
+          if (!error && data && data.user) {
+            errEl.classList.add('hidden');
+            if (typeof updateSupabaseUI === 'function') updateSupabaseUI(data.user);
+            if (typeof pullFromSupabase === 'function') await pullFromSupabase(true);
+            const freshAccounts = loadAccounts();
+            let acc = freshAccounts.find(a => (a.email && a.email.toLowerCase() === identifierLower));
+            if (!acc && freshAccounts.length === 1 && !freshAccounts[0].email) {
+              acc = freshAccounts[0];
+              acc.email = identifierLower;
+            }
+            if (acc) {
+              acc.pinHash = hashPin(pin);
+              acc.email = identifierLower;
+              saveAccounts(freshAccounts);
+            } else {
+              const fallbackName = identifierLower.split('@')[0];
+              acc = {
+                id: makeId('u'),
+                name: fallbackName,
+                email: identifierLower,
+                usernameKey: normalizeUsername(fallbackName),
+                pinHash: hashPin(pin),
+                createdAt: Date.now()
+              };
+              freshAccounts.push(acc);
+              saveAccounts(freshAccounts);
+            }
+            saveLastUsername(identifierLower);
+            if (rememberMe) saveSession(acc.id);
+            else clearSession();
+            unlockAccount(acc, false);
+            showToast(`مرحباً ${acc.name} — تمت المزامنة`);
+            return;
+          }
+        } catch (err) {}
       }
-      unlockAccount(matched, false);
-      showToast(`مرحباً ${matched.name} ✅`);
+
+      errEl.textContent = 'الـ Gmail أو الكود السري غالط — عاود تأكد.';
+      errEl.classList.remove('hidden');
     });
 
-    // --- FORGOT CODE RECOVERY ---
-    let forgotTargetAccount = null;
-
+    // --- FORGOT CODE (GMAIL RECOVERY LINK VIA SUPABASE) ---
     document.getElementById('openForgotBtn').addEventListener('click', () => switchAuthTab('forgot'));
     document.getElementById('backFromForgotBtn').addEventListener('click', () => switchAuthTab('login'));
 
-    document.getElementById('forgotFindBtn').addEventListener('click', () => {
-      const name = document.getElementById('forgotNameInput').value.trim();
+    document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('forgotEmailInput').value.trim().toLowerCase();
       const errEl = document.getElementById('forgotError');
-      const accounts = loadAccounts();
-      const matched = accounts.find(a => a.usernameKey === normalizeUsername(name));
-
-      if (!matched) {
-        errEl.textContent = 'ما لقيناش هاد الحساب فهاد الجهاز.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (!matched.secAnswerHash) {
-        errEl.textContent = 'هاد الحساب القديم ما عندوش سؤال أمان.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
+      const okEl = document.getElementById('forgotSuccess');
       errEl.classList.add('hidden');
-      forgotTargetAccount = matched;
-      document.getElementById('forgotQuestionText').textContent = matched.secQuestion || 'سؤال الأمان ديالك';
-      document.getElementById('forgotAnswerInput').value = '';
-      document.getElementById('forgotNewPinInput').value = '';
-      document.getElementById('forgotStep1').classList.add('hidden');
-      document.getElementById('forgotStep2').classList.remove('hidden');
+      okEl.classList.add('hidden');
+
+      if (!email || !email.includes('@')) {
+        errEl.textContent = 'دخل بريد إلكتروني (Gmail) صحيح.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+      if (!client) {
+        errEl.textContent = 'تأكد من الأنترنيت الأول باش نقدر نصيفط لك الإيميل.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const redirectTo = window.location.origin + window.location.pathname;
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) {
+          errEl.textContent = 'تعذر الإرسال: ' + (error.message || 'تأكد من الإيميل');
+          errEl.classList.remove('hidden');
+          return;
+        }
+        okEl.textContent = 'صيفطنا لك رابط تغيير الكود السري — فتح Gmail ديالك وضغط على الرابط.';
+        okEl.classList.remove('hidden');
+        showToast('صيفطنا رابط الاسترجاع لـ Gmail ديالك');
+      } catch (err) {
+        errEl.textContent = 'وقع مشكل فالاتصال، عاود جرب.';
+        errEl.classList.remove('hidden');
+      }
     });
 
-    document.getElementById('forgotForm').addEventListener('submit', (e) => {
+    // --- PASSWORD RECOVERY SUBMIT (AFTER CLICKING GMAIL LINK) ---
+    document.getElementById('recoveryForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errEl = document.getElementById('forgotError');
-      if (!forgotTargetAccount) return;
-
-      const ans = document.getElementById('forgotAnswerInput').value.trim().toLowerCase();
-      const newPin = document.getElementById('forgotNewPinInput').value.trim();
-
-      if (hashPin(ans) !== forgotTargetAccount.secAnswerHash) {
-        errEl.textContent = 'الجواب غالط، عاود جرب.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (newPin.length < 4) {
-        errEl.textContent = 'الكود الجديد خاصو يكون فيه 4 حروف أو أرقام على الأقل.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      const accounts = loadAccounts();
-      const idx = accounts.findIndex(a => a.id === forgotTargetAccount.id);
-      if (idx === -1) return;
-      accounts[idx].pinHash = hashPin(newPin);
-      saveAccounts(accounts);
-      saveLastUsername(accounts[idx].name);
-      saveSession(accounts[idx].id);
+      const newPin = document.getElementById('recoveryNewPinInput').value.trim();
+      const confPin = document.getElementById('recoveryConfPinInput').value.trim();
+      const errEl = document.getElementById('recoveryError');
       errEl.classList.add('hidden');
-      unlockAccount(accounts[idx], false);
-      showToast('تبدّل الكود السري ديالك ودخلتي بنجاح ✅');
+
+      if (newPin.length < 6) {
+        errEl.textContent = 'الكود الجديد خاصو يكون فيه 6 حروف أو أرقام على الأقل.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPin !== confPin) {
+        errEl.textContent = 'تأكيد الكود ما متطابقش.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+      if (!client) {
+        errEl.textContent = 'تأكد من الأنترنيت لإكمال تغيير الكود.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const { data, error } = await client.auth.updateUser({ password: newPin });
+        if (error) {
+          errEl.textContent = 'تعذر تحديث الكود: ' + (error.message || '');
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const userEmail = (data?.user?.email || '').toLowerCase();
+        if (data?.user && typeof updateSupabaseUI === 'function') updateSupabaseUI(data.user);
+        const accounts = loadAccounts();
+        let acc = accounts.find(a => a.email && a.email.toLowerCase() === userEmail) || accounts[0];
+        if (acc) {
+          acc.pinHash = hashPin(newPin);
+          if (userEmail) acc.email = userEmail;
+          saveAccounts(accounts);
+          saveLastUsername(acc.email || acc.name);
+          saveSession(acc.id);
+          unlockAccount(acc, false);
+        } else {
+          const fallbackName = userEmail.split('@')[0] || 'حسابي';
+          const newAcc = {
+            id: makeId('u'),
+            name: fallbackName,
+            email: userEmail,
+            usernameKey: normalizeUsername(fallbackName),
+            pinHash: hashPin(newPin),
+            createdAt: Date.now()
+          };
+          accounts.push(newAcc);
+          saveAccounts(accounts);
+          saveLastUsername(userEmail);
+          saveSession(newAcc.id);
+          unlockAccount(newAcc, false);
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast('تبدّل الكود السري ديالك بنجاح');
+      } catch (err) {
+        errEl.textContent = 'وقع مشكل فتحديث الكود.';
+        errEl.classList.remove('hidden');
+      }
     });
 
     document.getElementById('prevYearBtn').addEventListener('click', () => {
@@ -4021,8 +4158,7 @@
       document.getElementById('secOldPinInput').value = '';
       document.getElementById('secNewPinInput').value = '';
       document.getElementById('secConfPinInput').value = '';
-      document.getElementById('secQuestionSelect').value = '';
-      document.getElementById('secAnswerInput').value = '';
+      document.getElementById('secEmailInput').value = currentAccount.email || '';
       securityModal.classList.remove('hidden');
       securityModal.classList.add('flex');
     }
@@ -4035,13 +4171,12 @@
     document.getElementById('cancelSecurityModalBtn').addEventListener('click', closeSecurityModal);
     securityModal.addEventListener('click', e => { if (e.target === securityModal) closeSecurityModal(); });
 
-    document.getElementById('saveSecurityModalBtn').addEventListener('click', () => {
+    document.getElementById('saveSecurityModalBtn').addEventListener('click', async () => {
       if (!currentAccount) return;
       const oldPin = document.getElementById('secOldPinInput').value.trim();
       const newPin = document.getElementById('secNewPinInput').value.trim();
       const confPin = document.getElementById('secConfPinInput').value.trim();
-      const newQ = document.getElementById('secQuestionSelect').value;
-      const newA = document.getElementById('secAnswerInput').value.trim().toLowerCase();
+      const newEmail = document.getElementById('secEmailInput').value.trim().toLowerCase();
 
       const accounts = loadAccounts();
       const idx = accounts.findIndex(a => a.id === currentAccount.id);
@@ -4051,13 +4186,13 @@
         showToast('الكود السري الحالي غالط');
         return;
       }
-      if (!newPin && !newQ) {
-        showToast('دخل كود جديد أو اختار سؤال أمان جديد');
+      if (!newPin && (!newEmail || newEmail === (accounts[idx].email || ''))) {
+        showToast('دخل كود جديد أو بريد إلكتروني (Gmail) جديد');
         return;
       }
       if (newPin) {
-        if (newPin.length < 4) {
-          showToast('الكود الجديد خاصو 4 أرقام على الأقل');
+        if (newPin.length < 6) {
+          showToast('الكود الجديد خاصو 6 حروف أو أرقام على الأقل');
           return;
         }
         if (newPin !== confPin) {
@@ -4066,16 +4201,20 @@
         }
         accounts[idx].pinHash = hashPin(newPin);
       }
-      if (newQ) {
-        if (newA.length < 2) {
-          showToast('اكتب الجواب على السؤال الجديد');
+      if (newEmail) {
+        if (!newEmail.includes('@') || !newEmail.includes('.')) {
+          showToast('دخل بريد إلكتروني (Gmail) صحيح');
           return;
         }
-        accounts[idx].secQuestion = newQ;
-        accounts[idx].secAnswerHash = hashPin(newA);
+        accounts[idx].email = newEmail;
+        saveLastUsername(newEmail);
       }
       saveAccounts(accounts);
       currentAccount = accounts[idx];
+      const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+      if (client && sbUser && newPin) {
+        try { await client.auth.updateUser({ password: newPin }); } catch (e) {}
+      }
       closeSecurityModal();
       showToast('تحدّثات إعدادات الأمان بنجاح');
     });
@@ -4823,11 +4962,20 @@
       showToast('خرجتي من المزامنة السحابية (البيانات المحلية باقية)');
     });
 
-    // Restore Supabase session silently on app load
+    // Restore Supabase session & handle Gmail PASSWORD_RECOVERY links
     (async function restoreSbSession() {
       const client = initSupabaseClient();
       if (!client) return;
       try {
+        client.auth.onAuthStateChange((event, session) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            document.getElementById('appContainer')?.classList.add('hidden');
+            document.getElementById('authScreen')?.classList.remove('hidden');
+            switchAuthTab('recovery');
+          } else if (session && session.user) {
+            updateSupabaseUI(session.user);
+          }
+        });
         const { data } = await client.auth.getSession();
         if (data && data.session && data.session.user) {
           updateSupabaseUI(data.session.user);
