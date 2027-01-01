@@ -181,6 +181,117 @@
       from { opacity: 0; transform: translate(-50%, 10px); }
       to { opacity: 1; transform: translate(-50%, 0); }
     }
+
+    /* --- CREATIVE SAVINGS CHALLENGE BOARD --- */
+    .sav-board-card {
+      background: linear-gradient(135deg, #064e3b 0%, var(--accent) 62%, #0f766e 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .sav-board-card::after {
+      content: '';
+      position: absolute;
+      inset: -40% -20% auto auto;
+      width: 140px;
+      height: 140px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(251,191,36,0.28) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .sav-ring-fill {
+      transition: stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sav-tile {
+      position: relative;
+      height: 50px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .sav-tile:active {
+      transform: scale(0.92);
+    }
+    .sav-tile-easy {
+      border-top: 2.5px solid #10b981;
+      background: linear-gradient(180deg, rgba(16,185,129,0.08) 0%, var(--surface) 55%);
+    }
+    .sav-tile-med {
+      border-top: 2.5px solid var(--accent);
+    }
+    .sav-tile-high {
+      border-top: 2.5px solid #f59e0b;
+      background: linear-gradient(180deg, rgba(245,158,11,0.10) 0%, var(--surface) 55%);
+    }
+    html.dark .sav-tile-easy {
+      background: linear-gradient(180deg, rgba(16,185,129,0.16) 0%, var(--surface) 60%);
+    }
+    html.dark .sav-tile-high {
+      background: linear-gradient(180deg, rgba(245,158,11,0.18) 0%, var(--surface) 60%);
+    }
+    .sav-tile-checked {
+      background: linear-gradient(145deg, var(--accent) 0%, #065f46 100%) !important;
+      border-color: rgba(251, 191, 36, 0.55) !important;
+      border-top-width: 1px !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+    .sav-tile-pop {
+      animation: savPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes savPop {
+      0% { transform: scale(0.86); }
+      55% { transform: scale(1.07); }
+      100% { transform: scale(1); }
+    }
+    .sav-filter-pill {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    .sav-filter-pill.active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .sav-month-scroll {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .sav-month-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .sav-month-tab {
+      padding: 5px 11px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .sav-month-tab.active {
+      background: linear-gradient(135deg, #065f46, var(--accent));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased pb-12">
@@ -227,6 +338,15 @@
             />
             <button type="button" data-toggle-pin="loginPinInput" class="toggle-pin-btn absolute left-3 top-1/2 -translate-y-1/2 app-muted text-xs font-semibold" aria-label="إظهار أو إخفاء الكود">👁️</button>
           </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="rememberMeChk" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+            <span class="app-muted font-medium">خلي حسابي محفوظ</span>
+          </label>
+          <button id="openForgotBtn" type="button" class="font-bold hover:underline" style="color: var(--accent)">
+            نسيتي الكود السري؟
+          </button>
         </div>
         <p id="loginError" class="text-xs font-medium text-rose-500 hidden"></p>
         <button type="submit" class="accent-btn w-full py-3 rounded-xl active:scale-[0.99] font-bold text-sm shadow-sm transition">
@@ -276,9 +396,71 @@
             class="app-input w-full px-3.5 py-2.5 text-center tracking-widest text-base font-bold rounded-xl border transition"
           />
         </div>
+        <div class="pt-1 border-t space-y-2.5" style="border-color: var(--border)">
+          <div class="text-[11px] font-bold app-muted">🛡️ سؤال الأمان (باش ترجع الكود إلا نسيتيه)</div>
+          <select id="signupSecQuestion" class="app-input w-full px-3 py-2.5 text-sm rounded-xl border transition">
+            <option value="شنو المدينة اللي تزاديتي فيها؟">شنو المدينة اللي تزاديتي فيها؟</option>
+            <option value="شنو سمية أعز صاحب عندك؟">شنو سمية أعز صاحب عندك؟</option>
+            <option value="شنو الأكلة المفضلة عندك؟">شنو الأكلة المفضلة عندك؟</option>
+            <option value="شنو سمية أول مدرسة ديالك؟">شنو سمية أول مدرسة ديالك؟</option>
+          </select>
+          <input
+            id="signupSecAnswer"
+            type="text"
+            maxlength="60"
+            placeholder="الجواب السري ديالك..."
+            required
+            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition"
+          />
+        </div>
         <p id="signupError" class="text-xs font-medium text-rose-500 hidden"></p>
         <button type="submit" class="accent-btn w-full py-3 rounded-xl active:scale-[0.99] font-bold text-sm shadow-sm transition">
           إنشاء الحساب والدخول
+        </button>
+      </form>
+
+      <!-- FORGOT CODE / RECOVERY FORM -->
+      <form id="forgotForm" class="space-y-3.5 hidden">
+        <div id="forgotStep1" class="space-y-3">
+          <div class="text-xs app-muted">دخل سمية حسابك باش نطلعو لك سؤال الأمان:</div>
+          <input
+            id="forgotNameInput"
+            type="text"
+            maxlength="40"
+            placeholder="سمية حسابك..."
+            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition"
+          />
+          <button id="forgotFindBtn" type="button" class="accent-btn w-full py-2.5 rounded-xl text-sm font-bold transition">
+            التالي
+          </button>
+        </div>
+
+        <div id="forgotStep2" class="space-y-3 hidden">
+          <div class="accent-badge border rounded-2xl p-3 text-xs font-bold text-center" id="forgotQuestionText"></div>
+          <input
+            id="forgotAnswerInput"
+            type="text"
+            maxlength="60"
+            placeholder="كتب الجواب السري..."
+            class="app-input w-full px-3.5 py-2.5 text-sm rounded-xl border transition"
+          />
+          <input
+            id="forgotNewPinInput"
+            type="password"
+            minlength="4"
+            maxlength="20"
+            placeholder="الكود السري الجديد (4 أرقام+)"
+            dir="ltr"
+            class="app-input w-full px-3.5 py-2.5 text-center tracking-widest text-base font-bold rounded-xl border transition"
+          />
+          <button type="submit" class="accent-btn w-full py-3 rounded-xl text-sm font-bold transition">
+            تغيير الكود ودخول ✅
+          </button>
+        </div>
+
+        <p id="forgotError" class="text-xs font-medium text-rose-500 hidden"></p>
+        <button id="backFromForgotBtn" type="button" class="w-full py-2 text-xs font-semibold app-muted hover:opacity-80 transition">
+          → رجوع لتسجيل الدخول
         </button>
       </form>
 
@@ -292,7 +474,7 @@
   <!-- MAIN APP CONTAINER -->
   <div id="appContainer" class="hidden max-w-2xl mx-auto px-4 py-5 sm:py-7 space-y-4">
     <!-- Header -->
-    <header class="space-y-2.5">
+    <header id="mainHeader" class="space-y-2.5">
       <div class="flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
           <div id="userAvatarBadge" class="w-10 h-10 rounded-2xl accent-btn flex items-center justify-center text-base font-extrabold shadow-sm shrink-0">
@@ -546,6 +728,426 @@
         <div id="foodItemsContainer" class="space-y-2"></div>
       </section>
     </main>
+
+    <!-- VIEW 3: FULL-PAGE SETTINGS (STACKED MENU + SUB-PAGES) -->
+    <main id="settingsView" class="hidden space-y-4">
+      <!-- Dedicated Settings Top Bar -->
+      <div class="app-surface border rounded-2xl px-3.5 py-3 shadow-sm flex items-center justify-between gap-3">
+        <button id="closeSettingsBtn" type="button" class="app-surface-2 px-3 py-1.5 rounded-xl text-xs font-bold hover:opacity-80 transition flex items-center gap-1.5">
+          <span id="settingsBackArrow">→</span>
+          <span id="settingsBackText">رجوع</span>
+        </button>
+        <div class="text-right">
+          <h3 id="settingsModalTitle" class="text-sm sm:text-base font-bold leading-tight">⚙️ الإعدادات</h3>
+          <p id="settingsModalSubtitle" class="text-[11px] app-muted">اختار القسم اللي بغيتي</p>
+        </div>
+      </div>
+
+      <!-- STACKED MENU LIST (Shown first — one row after another, clean!) -->
+      <div id="settingsMenuList" class="app-surface border rounded-3xl overflow-hidden shadow-sm divide-y" style="border-color: var(--border)">
+        <button type="button" data-open-sub="general" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-lg shrink-0">⚙️</span>
+            <div class="min-w-0">
+              <div id="smGeneralTitle" class="text-sm font-bold">الإعدادات والمظهر</div>
+              <div id="smGeneralDesc" class="text-[11px] app-muted truncate">الوضع الليلي، لون التطبيق، والحساب</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+
+        <button type="button" data-open-sub="language" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg shrink-0">🌍</span>
+            <div class="min-w-0">
+              <div id="smLangTitle" class="text-sm font-bold">اللغة / Language</div>
+              <div id="smLangDesc" class="text-[11px] app-muted truncate">الدارجة، العربية الفصحى، Français</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+
+        <button type="button" data-open-sub="wallet" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">💰</span>
+            <div class="min-w-0">
+              <div id="smWalletTitle" class="text-sm font-bold">محفظة التوفير (1000 د.م+)</div>
+              <div id="smWalletDesc" class="text-[11px] app-muted truncate">تقسيمات ذكية باش تجمع الهدف ديالك</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+
+        <button type="button" data-open-sub="debts" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg shrink-0">🤝</span>
+            <div class="min-w-0">
+              <div id="smDebtsTitle" class="text-sm font-bold">دفتر الديون والسلف</div>
+              <div id="smDebtsDesc" class="text-[11px] app-muted truncate">شكون كتسالو وشكون كيسالك</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+
+        <button type="button" data-open-sub="budget" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg shrink-0">🧮</span>
+            <div class="min-w-0">
+              <div id="smBudgetTitle" class="text-sm font-bold">تقسيم الصالير (50/30/20)</div>
+              <div id="smBudgetDesc" class="text-[11px] app-muted truncate">عرف شحال تصرف وشحال تخبّي</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+
+        <button type="button" data-open-sub="guide" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0">📖</span>
+            <div class="min-w-0">
+              <div id="smGuideTitle" class="text-sm font-bold">شرح ودليل التطبيق</div>
+              <div id="smGuideDesc" class="text-[11px] app-muted truncate">كيفاش تستعمل مصروفي خطوة بخطوة</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+
+        <button type="button" data-open-sub="tips" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-pink-100 text-pink-700 flex items-center justify-center text-lg shrink-0">💡</span>
+            <div class="min-w-0">
+              <div id="smTipsTitle" class="text-sm font-bold">نصائح ذكية للتوفير</div>
+              <div id="smTipsDesc" class="text-[11px] app-muted truncate">حيل مجربة باش يبقى لك الصرف آخر الشهر</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+
+        <button type="button" data-open-sub="about" class="smenu-row w-full px-4 py-4 flex items-center justify-between gap-3 hover:opacity-85 active:scale-[0.99] transition text-right" style="border-color: var(--border)">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center text-lg shrink-0">ℹ️</span>
+            <div class="min-w-0">
+              <div id="smAboutTitle" class="text-sm font-bold">حول التطبيق والخصوصية</div>
+              <div id="smAboutDesc" class="text-[11px] app-muted truncate">معلومات النسخة وحفظ البيانات</div>
+            </div>
+          </div>
+          <span class="app-muted text-sm font-bold">‹</span>
+        </button>
+      </div>
+
+      <!-- SUB-PAGE 1: GENERAL SETTINGS -->
+      <div id="stab-general" class="stab-panel hidden space-y-3">
+        <div class="app-surface border rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <div id="sDarkTitle" class="text-sm font-bold">الوضع الليلي</div>
+            <div id="sDarkDesc" class="text-xs app-muted mt-0.5">بدل بين الواجهة الفاتحة والكحلة</div>
+          </div>
+          <button id="sDarkToggleBtn" type="button" class="accent-btn px-4 py-2 rounded-xl text-xs font-bold transition">تبديل</button>
+        </div>
+
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
+          <div id="sColorTitle" class="text-sm font-bold">لون التطبيق</div>
+          <div class="flex items-center gap-3.5">
+            <button type="button" data-theme="emerald" class="theme-dot w-8 h-8 rounded-full bg-emerald-600 transition" aria-label="أخضر"></button>
+            <button type="button" data-theme="blue" class="theme-dot w-8 h-8 rounded-full bg-blue-600 transition" aria-label="أزرق"></button>
+            <button type="button" data-theme="violet" class="theme-dot w-8 h-8 rounded-full bg-violet-600 transition" aria-label="بنفسجي"></button>
+            <button type="button" data-theme="amber" class="theme-dot w-8 h-8 rounded-full bg-amber-600 transition" aria-label="كهرماني"></button>
+          </div>
+        </div>
+
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
+          <div id="sSecurityTitle" class="text-sm font-bold">الأمان والكود السري</div>
+          <button id="openSecurityModalBtn" type="button" class="app-surface-2 border w-full py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition flex items-center justify-between">
+            <span id="sSecurityBtnLabel">🔐 تبديل الكود السري أو سؤال الأمان</span>
+            <span class="app-muted">‹</span>
+          </button>
+        </div>
+
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
+          <div id="sBackupTitle" class="text-sm font-bold">النسخة الاحتياطية (باش ما يضيع والو)</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="backupJsonBtn" type="button" class="accent-btn py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-90 transition">💾 حفظ نسخة</button>
+            <button id="restoreJsonBtn" type="button" class="app-surface-2 border py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition">♻️ استرجاع نسخة</button>
+          </div>
+          <input id="restoreJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
+          <div id="sDataTitle" class="text-sm font-bold">البيانات والحساب</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="sExportBtn" type="button" class="app-surface-2 border py-3 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition">📥 تحميل CSV</button>
+            <button id="sLogoutBtn" type="button" class="app-surface-2 border border-rose-300/70 text-rose-500 py-3 px-3 rounded-xl text-xs font-bold hover:bg-rose-500/10 transition">🔒 خروج</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE 2: LANGUAGE -->
+      <div id="stab-language" class="stab-panel hidden space-y-3">
+        <p id="sLangHint" class="text-xs app-muted px-1">اختار اللغة اللي بغيتي تبان بها الواجهة:</p>
+        <button type="button" data-lang="darija" class="lang-opt w-full app-surface border rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3 text-right transition">
+          <div>
+            <div class="text-sm font-bold">🇲🇦 الدارجة المغربية</div>
+            <div class="text-xs app-muted mt-0.5">اللغة الافتراضية للتطبيق</div>
+          </div>
+          <span class="lang-check text-base font-bold"></span>
+        </button>
+        <button type="button" data-lang="ar" class="lang-opt w-full app-surface border rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3 text-right transition">
+          <div>
+            <div class="text-sm font-bold">🌍 العربية الفصحى</div>
+            <div class="text-xs app-muted mt-0.5">واجهة عربية رسمية واضحة</div>
+          </div>
+          <span class="lang-check text-base font-bold"></span>
+        </button>
+        <button type="button" data-lang="fr" class="lang-opt w-full app-surface border rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3 text-left transition" dir="ltr">
+          <div>
+            <div class="text-sm font-bold">🇫🇷 Français</div>
+            <div class="text-xs app-muted mt-0.5">Interface en français (DH)</div>
+          </div>
+          <span class="lang-check text-base font-bold"></span>
+        </button>
+      </div>
+
+      <!-- SUB-PAGE 3: SAVINGS WALLET PLANNER (1000 DH+) -->
+      <div id="stab-wallet" class="stab-panel hidden space-y-4">
+        <div class="accent-gradient text-white rounded-3xl p-5 shadow-md space-y-3">
+          <div>
+            <div id="wCardLabel" class="text-xs text-white/80 font-medium">محفظة التوفير الذكية</div>
+            <div id="wCardTitle" class="text-lg font-extrabold mt-0.5">شحال بغيتي تجمع؟</div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-goal="1000" class="goal-chip px-3 py-1.5 rounded-xl bg-white/25 hover:bg-white/35 text-xs font-bold transition">1000 د.م</button>
+            <button type="button" data-goal="2000" class="goal-chip px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/30 text-xs font-bold transition">2000 د.م</button>
+            <button type="button" data-goal="3000" class="goal-chip px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/30 text-xs font-bold transition">3000 د.م</button>
+            <button type="button" data-goal="5000" class="goal-chip px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/30 text-xs font-bold transition">5000 د.م</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white rounded-xl px-3 py-2 flex items-center gap-1.5">
+              <input id="walletGoalInput" type="number" inputmode="decimal" min="100" value="1000" dir="ltr" class="w-full text-sm font-bold text-slate-900 bg-transparent focus:outline-none text-left" />
+              <span class="text-[11px] font-bold text-slate-400 shrink-0">د.م</span>
+            </div>
+            <select id="walletMonthsSelect" class="bg-white text-slate-900 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none">
+              <option value="1">فـ شهر واحد</option>
+              <option value="2">فـ شهرين</option>
+              <option value="3" selected>فـ 3 شهور</option>
+              <option value="6">فـ 6 شهور</option>
+              <option value="12">فـ عام كامل</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="app-surface border rounded-2xl p-3 text-center shadow-sm">
+            <div id="wDailyLbl" class="text-[11px] app-muted">كل نهار</div>
+            <div id="walletDaily" class="text-base font-extrabold mt-1" style="color: var(--accent)">0 د.م</div>
+          </div>
+          <div class="app-surface border rounded-2xl p-3 text-center shadow-sm">
+            <div id="wWeeklyLbl" class="text-[11px] app-muted">كل سيمانة</div>
+            <div id="walletWeekly" class="text-base font-extrabold mt-1" style="color: var(--accent)">0 د.م</div>
+          </div>
+          <div class="app-surface border rounded-2xl p-3 text-center shadow-sm">
+            <div id="wMonthlyLbl" class="text-[11px] app-muted">كل شهر</div>
+            <div id="walletMonthly" class="text-base font-extrabold mt-1" style="color: var(--accent)">0 د.م</div>
+          </div>
+        </div>
+
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-2.5">
+          <div class="space-y-2 mt-1">
+            <button id="openSavingsGridBtn" type="button" class="accent-btn w-full py-3 rounded-xl text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>🎯</span>
+              <span id="wOpenGridLbl">افتح جدول مربعات التوفير (أرقام عشوائية)</span>
+            </button>
+            <button id="applyWalletToSavingsBtn" type="button" class="app-surface-2 border w-full py-2.5 rounded-xl text-xs font-bold transition">
+              🐷 <span id="wApplySavLbl">حط المبلغ الشهري فحصالة هاد الشهر</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE 3B: DEDICATED SAVINGS BOXES CHALLENGE GRID -->
+      <div id="stab-wallet-grid" class="stab-panel hidden space-y-2.5">
+        <!-- Compact Luxury Summary Header with SVG Progress Ring -->
+        <div class="sav-board-card text-white rounded-2xl px-3.5 py-3 shadow-md">
+          <div class="relative z-10 flex items-center gap-3">
+            <!-- Circular Progress Ring -->
+            <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+              <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="5" />
+                <circle id="gridRingFill" class="sav-ring-fill" cx="28" cy="28" r="22" fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.23" stroke-dashoffset="138.23" />
+              </svg>
+              <span id="gridProgressPct" class="absolute text-[11px] font-extrabold tracking-tight">0%</span>
+            </div>
+
+            <!-- Main Numbers -->
+            <div class="flex-1 min-w-0">
+              <div class="text-[10px] text-white/80 font-semibold flex items-center gap-1.5">
+                <span id="gTitleLbl">🎯 تحدّي التوفير</span>
+                <span class="opacity-60">•</span>
+                <span><span id="gGoalPrefix">الهدف</span> <strong id="gridGoalAmt">1000</strong> د.م</span>
+              </div>
+              <div class="text-xl font-extrabold leading-tight mt-0.5 flex items-baseline gap-1">
+                <span id="gridSavedAmt">0</span>
+                <span id="gSavedSuffix" class="text-[11px] font-semibold text-white/85">د.م تخبّات</span>
+              </div>
+              <div class="mt-1 flex items-center gap-1.5 text-[10px]">
+                <span class="bg-black/20 rounded-full px-2 py-0.5 font-bold text-amber-200">
+                  <span id="gLeftPrefix">بقا:</span> <strong id="gridRemainingAmt">1000</strong> د.م
+                </span>
+                <span id="gridDoneCount" class="bg-white/15 rounded-full px-2 py-0.5 font-bold">0 / 30</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single-Row Controls: Filter Pills + Shuffle -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1" id="gridFilterGroup">
+            <button type="button" data-grid-filter="all" class="sav-filter-pill active">الكل</button>
+            <button type="button" data-grid-filter="left" class="sav-filter-pill">باقي</button>
+            <button type="button" data-grid-filter="done" class="sav-filter-pill">تخبّا</button>
+          </div>
+          <button id="reshuffleGridBtn" type="button" class="accent-badge border px-2.5 py-1 rounded-full text-[11px] font-bold hover:opacity-85 active:scale-[0.95] transition shrink-0">
+            <span id="gShuffleLbl">🔀 خلط</span>
+          </button>
+        </div>
+
+        <!-- Month Pager Tabs (shown automatically when duration > 1 month) -->
+        <div id="gridMonthTabsWrap" class="hidden sav-month-scroll flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+
+        <!-- Compact 5-Column Tactile Stamp Grid (30 boxes = 6 short rows, fits on one iPhone screen!) -->
+        <div id="savingsBoxesGrid" class="grid grid-cols-5 gap-1.5"></div>
+
+        <!-- Empty Filter Message -->
+        <div id="gridEmptyFilterMsg" class="hidden app-surface border rounded-xl py-5 text-center text-xs app-muted font-bold"></div>
+
+        <!-- Ultra-Compact Verification & Tier Legend Footer -->
+        <div class="app-surface border rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[10px] app-muted">
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></i><span id="gEasyLbl">ساهل</span></span>
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-500 inline-block"></i><span id="gHighLbl">كبير</span></span>
+          </div>
+          <div class="font-semibold truncate">
+            <span id="gSumPrefix">المجموع المضبوط:</span> <strong id="gridExactSumLabel" class="font-extrabold" style="color: var(--accent)">1000 د.م</strong> ✓
+          </div>
+        </div>
+      </div>
+
+            <!-- SUB-PAGE 3C: DEBTS & LOANS LEDGER -->
+      <div id="stab-debts" class="stab-panel hidden space-y-3">
+        <!-- Compact KPI Summary -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="app-surface border rounded-2xl p-2.5 text-center shadow-sm">
+            <div id="debtStatLentLabel" class="text-[10px] app-muted font-bold">كتسال</div>
+            <div id="debtStatLentVal" class="text-sm font-extrabold text-emerald-600 mt-0.5">0 د.م</div>
+          </div>
+          <div class="app-surface border rounded-2xl p-2.5 text-center shadow-sm">
+            <div id="debtStatOwedLabel" class="text-[10px] app-muted font-bold">كيسالوك</div>
+            <div id="debtStatOwedVal" class="text-sm font-extrabold text-rose-500 mt-0.5">0 د.م</div>
+          </div>
+          <div class="app-surface border rounded-2xl p-2.5 text-center shadow-sm">
+            <div id="debtStatNetLabel" class="text-[10px] app-muted font-bold">الصافي</div>
+            <div id="debtStatNetVal" class="text-sm font-extrabold mt-0.5" style="color: var(--accent)">0 د.م</div>
+          </div>
+        </div>
+
+        <!-- Quick Add Form -->
+        <div class="app-surface border rounded-2xl p-3.5 shadow-sm space-y-2.5">
+          <div class="grid grid-cols-2 gap-1.5" id="debtTypeToggle">
+            <button type="button" data-debt-type="lent" class="debt-type-btn py-2 rounded-xl text-xs font-extrabold border transition bg-emerald-600 text-white border-transparent">↗️ كنْسَالو (عطيتو)</button>
+            <button type="button" data-debt-type="owed" class="debt-type-btn py-2 rounded-xl text-xs font-extrabold border transition app-surface-2">↙️ كيسالني (خديت)</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="debtNameInput" type="text" placeholder="سمية الشخص..." class="col-span-2 app-input border rounded-xl px-3 py-2 text-sm bg-transparent focus:outline-none" />
+            <input id="debtAmtInput" type="number" inputmode="decimal" min="1" placeholder="د.م" dir="ltr" class="app-input border rounded-xl px-2.5 py-2 text-sm font-bold text-center bg-transparent focus:outline-none" />
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="debtNoteInput" type="text" placeholder="ملاحظة (اختياري)..." class="flex-1 app-input border rounded-xl px-3 py-2 text-xs bg-transparent focus:outline-none" />
+            <button id="addDebtBtn" type="button" class="accent-btn px-4 py-2 rounded-xl text-xs font-extrabold shrink-0 hover:opacity-90 transition">+ زيادة</button>
+          </div>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto sav-month-scroll" id="debtFilterGroup">
+          <button type="button" data-debt-filter="all" class="sav-filter-pill active">الكل</button>
+          <button type="button" data-debt-filter="lent" class="sav-filter-pill">كتسال</button>
+          <button type="button" data-debt-filter="owed" class="sav-filter-pill">كيسالوك</button>
+          <button type="button" data-debt-filter="paid" class="sav-filter-pill">تخلصو ✓</button>
+        </div>
+
+        <!-- Debts List -->
+        <div id="debtsList" class="space-y-2"></div>
+        <div id="debtsEmptyMsg" class="hidden app-surface border rounded-2xl py-6 text-center text-xs app-muted font-bold">ما كاين حتى سلف أو دين حالياً.</div>
+      </div>
+
+      <!-- SUB-PAGE 4: 50 / 30 / 20 SALARY SPLIT CALCULATOR -->
+      <div id="stab-budget" class="stab-panel hidden space-y-4">
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
+          <label for="salaryCalcInput" id="bSalaryLbl" class="block text-sm font-bold">دخل الصالير أو الميزانية الشهرية ديالك:</label>
+          <div class="app-input border rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+            <input id="salaryCalcInput" type="number" inputmode="decimal" min="0" placeholder="مثلاً: 4000" dir="ltr" class="w-full text-base font-bold bg-transparent focus:outline-none text-left" />
+            <span class="text-xs font-bold app-muted shrink-0">درهم</span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="app-surface border rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold">🏠 الضروريات (50%)</div>
+              <div class="text-[11px] app-muted">الكراء، الفواتير، الماكلة، الطرونسبور</div>
+            </div>
+            <div id="split50Val" class="text-base font-extrabold text-indigo-600 shrink-0">0 د.م</div>
+          </div>
+          <div class="app-surface border rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold">☕ الرغبات والترفيه (30%)</div>
+              <div class="text-[11px] app-muted">القهوة، الخروج، الحوايج، الاشتراكات</div>
+            </div>
+            <div id="split30Val" class="text-base font-extrabold text-amber-600 shrink-0">0 د.م</div>
+          </div>
+          <div class="app-surface border rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold">🐷 الادخار والحصالة (20%)</div>
+              <div class="text-[11px] app-muted">فلوس كتحطها على جنب للمستقبل</div>
+            </div>
+            <div id="split20Val" class="text-base font-extrabold text-emerald-600 shrink-0">0 د.م</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE 5: APP GUIDE -->
+      <div id="stab-guide" class="stab-panel hidden space-y-3"></div>
+
+      <!-- SUB-PAGE 6: SMART MONEY TIPS -->
+      <div id="stab-tips" class="stab-panel hidden space-y-3">
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-1">
+          <div class="text-sm font-bold">🛒 1. قاعدة اللائحة قبل التقضية</div>
+          <p class="text-xs app-muted leading-relaxed">ما عمرك تمشي للسوبرمارشي أو الحانوت بلا لائحة مكتوبة — كتوفّر عليك حتى 25% من المصاريف الزايدة.</p>
+        </div>
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-1">
+          <div class="text-sm font-bold">⏳ 2. قاعدة 24 ساعة قبل الشراء</div>
+          <p class="text-xs app-muted leading-relaxed">قبل ما تشري شي حاجة ماشي ضرورية أكثر من 150 درهم، تسنى 24 ساعة — بزاف د المرات غتكتشف أنك ما محتاجهاش.</p>
+        </div>
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-1">
+          <div class="text-sm font-bold">💰 3. خلّص راسك الأول</div>
+          <p class="text-xs app-muted leading-relaxed">نهار تاخد فلوسك، عزل مبلغ **الحصالة** هو اللول قبل ما تبدا تصرف، ماشي تسنى شنو غيشيط آخر الشهر.</p>
+        </div>
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-1">
+          <div class="text-sm font-bold">📝 4. قيد الدرهم الصغير قبل الكبير</div>
+          <p class="text-xs app-muted leading-relaxed">المصاريف الصغار (5 د.م، 10 د.م) هي اللي كتكل الصالير بلا ما تحس — ملي كتقيدها فالتطبيق كتفيق ليها دغيا.</p>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE 7: ABOUT & PRIVACY -->
+      <div id="stab-about" class="stab-panel hidden space-y-3">
+        <div class="app-surface border rounded-2xl p-4 shadow-sm text-center space-y-2">
+          <div class="text-3xl">💸</div>
+          <div class="text-base font-bold">مصروفي — النسخة 1.0</div>
+          <p class="text-xs app-muted leading-relaxed">تطبيق بسيط وذكي لتتبع المصاريف الشهرية والحصالة بالدرهم المغربي.</p>
+        </div>
+        <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-1.5">
+          <div class="text-sm font-bold">🔐 خصوصية معلوماتك</div>
+          <p class="text-xs app-muted leading-relaxed">جميع بياناتك ومصاريفك وحسابك محفوظة محلياً داخل جهازك فقط ولا يتم إرسالها لأي جهة أخرى. ننصحك بتحميل نسخة **CSV** من حين لآخر كنسخة احتياطية.</p>
+        </div>
+      </div>
+    </main>
   </div>
 
   <!-- Category Selector / Catalog Modal -->
@@ -600,91 +1202,64 @@
     </div>
   </div>
 
-  <!-- Settings / Language / Guide Modal (⋮) -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-[2px] px-4 py-6">
-    <div class="app-surface border rounded-3xl shadow-2xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden">
-      <!-- Modal Header -->
-      <div class="px-5 py-4 border-b flex items-center justify-between gap-3" style="border-color: var(--border)">
+    <!-- Security Settings Modal (Change PIN / Security Question) -->
+  <div id="securityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-[2px] px-4">
+    <div class="app-surface border rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="secModalTitle" class="text-base font-extrabold">🔐 الأمان والكود السري</h3>
+        <button id="closeSecurityModalBtn" type="button" class="text-lg app-muted hover:opacity-75 px-1">×</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
         <div>
-          <h3 id="settingsModalTitle" class="text-base font-bold">⚙️ الإعدادات ودليل التطبيق</h3>
-          <p id="settingsModalSubtitle" class="text-[11px] app-muted mt-0.5">اللغة، المظهر، وشرح طريقة الاستخدام</p>
+          <label id="secOldPinLabel" class="block font-bold mb-1">الكود السري الحالي</label>
+          <input id="secOldPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••" dir="ltr" class="app-input border rounded-xl w-full px-3 py-2 text-center font-bold bg-transparent focus:outline-none" />
         </div>
-        <button id="closeSettingsBtn" type="button" class="app-surface-2 w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold hover:opacity-80 transition" aria-label="إغلاق">✕</button>
-      </div>
-
-      <!-- Tabs inside Settings Modal -->
-      <div class="px-4 pt-3">
-        <div class="grid grid-cols-3 gap-1.5 app-surface-2 p-1 rounded-2xl text-xs font-bold">
-          <button type="button" data-stab="general" class="stab-btn accent-btn py-2 rounded-xl transition">⚙️ الإعدادات</button>
-          <button type="button" data-stab="language" class="stab-btn py-2 rounded-xl app-muted transition">🌍 اللغة</button>
-          <button type="button" data-stab="guide" class="stab-btn py-2 rounded-xl app-muted transition">📖 الشرح</button>
-        </div>
-      </div>
-
-      <!-- Modal Body -->
-      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3">
-        <!-- Tab 1: General Settings -->
-        <div id="stab-general" class="stab-panel space-y-3">
-          <div class="app-surface-2 border rounded-2xl p-3.5 flex items-center justify-between gap-3">
-            <div>
-              <div id="sDarkTitle" class="text-sm font-bold">الوضع الليلي</div>
-              <div id="sDarkDesc" class="text-[11px] app-muted">بدل بين الواجهة الفاتحة والكحلة</div>
-            </div>
-            <button id="sDarkToggleBtn" type="button" class="accent-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">تبديل</button>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label id="secNewPinLabel" class="block font-bold mb-1">كود جديد (اختياري)</label>
+            <input id="secNewPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="4+ أرقام" dir="ltr" class="app-input border rounded-xl w-full px-3 py-2 text-center font-bold bg-transparent focus:outline-none" />
           </div>
-
-          <div class="app-surface-2 border rounded-2xl p-3.5 space-y-2.5">
-            <div id="sColorTitle" class="text-sm font-bold">لون التطبيق</div>
-            <div class="flex items-center gap-3">
-              <button type="button" data-theme="emerald" class="theme-dot w-7 h-7 rounded-full bg-emerald-600 transition" aria-label="أخضر"></button>
-              <button type="button" data-theme="blue" class="theme-dot w-7 h-7 rounded-full bg-blue-600 transition" aria-label="أزرق"></button>
-              <button type="button" data-theme="violet" class="theme-dot w-7 h-7 rounded-full bg-violet-600 transition" aria-label="بنفسجي"></button>
-              <button type="button" data-theme="amber" class="theme-dot w-7 h-7 rounded-full bg-amber-600 transition" aria-label="كهرماني"></button>
-            </div>
-          </div>
-
-          <div class="app-surface-2 border rounded-2xl p-3.5 space-y-2.5">
-            <div id="sDataTitle" class="text-sm font-bold">البيانات والحساب</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button id="sExportBtn" type="button" class="app-surface border py-2.5 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition">📥 تحميل CSV</button>
-              <button id="sLogoutBtn" type="button" class="app-surface border border-rose-300/70 text-rose-500 py-2.5 px-3 rounded-xl text-xs font-bold hover:bg-rose-500/10 transition">🔒 خروج</button>
-            </div>
+          <div>
+            <label id="secConfPinLabel" class="block font-bold mb-1">تأكيد الكود</label>
+            <input id="secConfPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="عاودو" dir="ltr" class="app-input border rounded-xl w-full px-3 py-2 text-center font-bold bg-transparent focus:outline-none" />
           </div>
         </div>
-
-        <!-- Tab 2: Language Settings -->
-        <div id="stab-language" class="stab-panel hidden space-y-2.5">
-          <p id="sLangHint" class="text-xs app-muted mb-2">اختار اللغة اللي بغيتي تبان بها الواجهة:</p>
-          <button type="button" data-lang="darija" class="lang-opt w-full app-surface-2 border rounded-2xl p-3.5 flex items-center justify-between gap-3 text-right transition">
-            <div>
-              <div class="text-sm font-bold">🇲🇦 الدارجة المغربية</div>
-              <div class="text-[11px] app-muted">اللغة الافتراضية للتطبيق</div>
-            </div>
-            <span class="lang-check text-sm font-bold"></span>
-          </button>
-          <button type="button" data-lang="ar" class="lang-opt w-full app-surface-2 border rounded-2xl p-3.5 flex items-center justify-between gap-3 text-right transition">
-            <div>
-              <div class="text-sm font-bold">🌍 العربية الفصحى</div>
-              <div class="text-[11px] app-muted">واجهة عربية رسمية واضحة</div>
-            </div>
-            <span class="lang-check text-sm font-bold"></span>
-          </button>
-          <button type="button" data-lang="fr" class="lang-opt w-full app-surface-2 border rounded-2xl p-3.5 flex items-center justify-between gap-3 text-left transition" dir="ltr">
-            <div>
-              <div class="text-sm font-bold">🇫🇷 Français</div>
-              <div class="text-[11px] app-muted">Interface en français (DH)</div>
-            </div>
-            <span class="lang-check text-sm font-bold"></span>
-          </button>
+        <hr class="opacity-15" />
+        <div>
+          <label id="secQLabel" class="block font-bold mb-1">سؤال الأمان (اختياري للتحديث)</label>
+          <select id="secQuestionSelect" class="app-input border rounded-xl w-full px-3 py-2 text-xs font-bold bg-transparent focus:outline-none">
+            <option value="">خلي السؤال القديم كيف ما هو</option>
+            <option value="شنو هي سمية أول مدرسة قريتي فيها؟">شنو هي سمية أول مدرسة قريتي فيها؟</option>
+            <option value="شنو هي المدينة اللي تزاديتي فيها؟">شنو هي المدينة اللي تزاديتي فيها؟</option>
+            <option value="شنو هو الماكلة المفضلة عندك؟">شنو هو الماكلة المفضلة عندك؟</option>
+            <option value="شنو هي سمية أعز صديق عندك؟">شنو هي سمية أعز صديق عندك؟</option>
+          </select>
         </div>
-
-        <!-- Tab 3: App Guide / Explanations -->
-        <div id="stab-guide" class="stab-panel hidden space-y-2.5"></div>
+        <div>
+          <label id="secALabel" class="block font-bold mb-1">الجواب الجديد</label>
+          <input id="secAnswerInput" type="text" placeholder="اكتب الجواب إلا بدلتي السؤال" class="app-input border rounded-xl w-full px-3 py-2 bg-transparent focus:outline-none" />
+        </div>
       </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="cancelSecurityModalBtn" type="button" class="app-surface-2 px-4 py-2 text-xs font-bold rounded-xl">إلغاء</button>
+        <button id="saveSecurityModalBtn" type="button" class="accent-btn px-5 py-2 text-xs font-extrabold rounded-xl shadow-sm">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
 
-      <div class="px-4 py-3 border-t flex items-center justify-between text-[11px] app-muted" style="border-color: var(--border)">
-        <span>مصروفي • v1.0</span>
-        <button id="doneSettingsBtn" type="button" class="accent-btn px-4 py-1.5 text-xs font-bold rounded-xl">تم</button>
+  <!-- Backup / Restore Text Modal (iPhone-safe copy/paste fallback) -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-[2px] px-4">
+    <div class="app-surface border rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="backupModalTitle" class="text-base font-extrabold">💾 نسخة احتياطية</h3>
+        <button id="closeBackupModalBtn" type="button" class="text-lg app-muted hover:opacity-75 px-1">×</button>
+      </div>
+      <p id="backupModalDesc" class="text-xs app-muted leading-relaxed"></p>
+      <textarea id="backupJsonTextarea" rows="6" dir="ltr" class="app-input border rounded-xl w-full p-2.5 text-[11px] font-mono bg-transparent focus:outline-none"></textarea>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button id="backupUploadFileBtn" type="button" class="hidden app-surface-2 border px-3 py-2 text-xs font-bold rounded-xl">📂 اختار ملف</button>
+        <button id="backupCopyBtn" type="button" class="hidden accent-btn px-4 py-2 text-xs font-extrabold rounded-xl">نسخ الكود 📋</button>
+        <button id="backupApplyRestoreBtn" type="button" class="hidden accent-btn px-4 py-2 text-xs font-extrabold rounded-xl">استرجاع دابا ♻️</button>
       </div>
     </div>
   </div>
@@ -706,6 +1281,38 @@
 
   <script>
     const ACCOUNTS_KEY = 'masroufi_accounts_v2';
+    const SESSION_KEY = 'masroufi_active_session_v1';
+    const LAST_USERNAME_KEY = 'masroufi_last_username_v1';
+
+    function saveSession(accountId) {
+      try {
+        localStorage.setItem(SESSION_KEY, accountId);
+      } catch (e) {}
+    }
+    function loadSession() {
+      try {
+        return localStorage.getItem(SESSION_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+    function clearSession() {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+    }
+    function saveLastUsername(name) {
+      try {
+        localStorage.setItem(LAST_USERNAME_KEY, String(name || ''));
+      } catch (e) {}
+    }
+    function loadLastUsername() {
+      try {
+        return localStorage.getItem(LAST_USERNAME_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
     const PREFS_KEY = 'masroufi_prefs_v1';
     let currentAccount = null; // { id, name, usernameKey, pinHash }
 
@@ -1126,22 +1733,35 @@
       const badge = document.getElementById('authModeBadge');
       const loginForm = document.getElementById('loginForm');
       const signupForm = document.getElementById('signupForm');
+      const forgotForm = document.getElementById('forgotForm');
       const subtitle = document.getElementById('authSubtitle');
       document.getElementById('loginError').classList.add('hidden');
       document.getElementById('signupError').classList.add('hidden');
+      document.getElementById('forgotError').classList.add('hidden');
+
+      loginForm.classList.add('hidden');
+      signupForm.classList.add('hidden');
+      forgotForm.classList.add('hidden');
 
       if (mode === 'signup') {
         badge.textContent = 'إنشاء حسابك الأول';
         subtitle.textContent = 'مرحباً بك! أنشئ حسابك مرة وحدة باش تبدا';
-        loginForm.classList.add('hidden');
         signupForm.classList.remove('hidden');
-        setTimeout(() => document.getElementById('signupNameInput').focus(), 40);
+      } else if (mode === 'forgot') {
+        badge.textContent = 'استرجاع الكود السري';
+        subtitle.textContent = 'جاوب على سؤال الأمان وبدّل الكود بلا ما يضيع والو';
+        forgotForm.classList.remove('hidden');
+        document.getElementById('forgotStep1').classList.remove('hidden');
+        document.getElementById('forgotStep2').classList.add('hidden');
+        const lastU = loadLastUsername();
+        document.getElementById('forgotNameInput').value = lastU || '';
       } else {
         badge.textContent = 'تسجيل الدخول';
-        subtitle.textContent = 'دخل سميتك والكود السري ديالك';
-        signupForm.classList.add('hidden');
+        subtitle.textContent = 'دخل الكود السري ديالك باش تفتح حسابك';
         loginForm.classList.remove('hidden');
-        setTimeout(() => document.getElementById('loginNameInput').focus(), 40);
+        const lastU = loadLastUsername();
+        const nameInp = document.getElementById('loginNameInput');
+        if (lastU && !nameInp.value) nameInp.value = lastU;
       }
     }
 
@@ -1152,7 +1772,7 @@
       document.getElementById('appContainer').classList.add('hidden');
       document.getElementById('authScreen').classList.remove('hidden');
 
-      document.getElementById('loginNameInput').value = '';
+      document.getElementById('loginNameInput').value = loadLastUsername();
       document.getElementById('loginPinInput').value = '';
       document.getElementById('signupNameInput').value = '';
       document.getElementById('signupPinInput').value = '';
@@ -1195,6 +1815,8 @@
     // --- VIEW 1: MONTHS DASHBOARD ---
     function showMonthsView() {
       activeMonth = null;
+      document.getElementById('settingsView').classList.add('hidden');
+      document.getElementById('mainHeader').classList.remove('hidden');
       document.getElementById('monthDetailView').classList.add('hidden');
       document.getElementById('monthsView').classList.remove('hidden');
       document.getElementById('clearActionBtn').textContent = 'مسح العام';
@@ -1359,6 +1981,8 @@
       getMonthData(selectedYear, activeMonth, true);
       saveStore();
 
+      document.getElementById('settingsView').classList.add('hidden');
+      document.getElementById('mainHeader').classList.remove('hidden');
       document.getElementById('monthsView').classList.add('hidden');
       document.getElementById('monthDetailView').classList.remove('hidden');
       document.getElementById('clearActionBtn').textContent = 'مسح الشهر';
@@ -1793,15 +2417,27 @@
       }
 
       errEl.classList.add('hidden');
+      const secQuestion = document.getElementById('signupSecQuestion').value;
+      const secAnswer = document.getElementById('signupSecAnswer').value.trim().toLowerCase();
+      if (secAnswer.length < 2) {
+        errEl.textContent = 'كتب جواب سؤال الأمان (باش تقدر ترجع الكود إلا نسيتيه).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
       const newAcc = {
         id: makeId('u'),
         name,
         usernameKey,
         pinHash: hashPin(pin),
+        secQuestion,
+        secAnswerHash: hashPin(secAnswer),
         createdAt: Date.now()
       };
       accounts.push(newAcc);
       saveAccounts(accounts);
+      saveLastUsername(name);
+      saveSession(newAcc.id);
       unlockAccount(newAcc, true);
       showToast(`تنشأ حسابك بنجاح يا ${name} — ختار أول شهر ✅`);
     });
@@ -1823,11 +2459,81 @@
       }
 
       errEl.classList.add('hidden');
+      saveLastUsername(matched.name);
+      if (document.getElementById('rememberMeChk').checked) {
+        saveSession(matched.id);
+      } else {
+        clearSession();
+      }
       unlockAccount(matched, false);
       showToast(`مرحباً ${matched.name} ✅`);
     });
 
+    // --- FORGOT CODE RECOVERY ---
+    let forgotTargetAccount = null;
+
+    document.getElementById('openForgotBtn').addEventListener('click', () => switchAuthTab('forgot'));
+    document.getElementById('backFromForgotBtn').addEventListener('click', () => switchAuthTab('login'));
+
+    document.getElementById('forgotFindBtn').addEventListener('click', () => {
+      const name = document.getElementById('forgotNameInput').value.trim();
+      const errEl = document.getElementById('forgotError');
+      const accounts = loadAccounts();
+      const matched = accounts.find(a => a.usernameKey === normalizeUsername(name));
+
+      if (!matched) {
+        errEl.textContent = 'ما لقيناش هاد الحساب فهاد الجهاز.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!matched.secAnswerHash) {
+        errEl.textContent = 'هاد الحساب القديم ما عندوش سؤال أمان.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      forgotTargetAccount = matched;
+      document.getElementById('forgotQuestionText').textContent = matched.secQuestion || 'سؤال الأمان ديالك';
+      document.getElementById('forgotAnswerInput').value = '';
+      document.getElementById('forgotNewPinInput').value = '';
+      document.getElementById('forgotStep1').classList.add('hidden');
+      document.getElementById('forgotStep2').classList.remove('hidden');
+    });
+
+    document.getElementById('forgotForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('forgotError');
+      if (!forgotTargetAccount) return;
+
+      const ans = document.getElementById('forgotAnswerInput').value.trim().toLowerCase();
+      const newPin = document.getElementById('forgotNewPinInput').value.trim();
+
+      if (hashPin(ans) !== forgotTargetAccount.secAnswerHash) {
+        errEl.textContent = 'الجواب غالط، عاود جرب.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPin.length < 4) {
+        errEl.textContent = 'الكود الجديد خاصو يكون فيه 4 حروف أو أرقام على الأقل.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const accounts = loadAccounts();
+      const idx = accounts.findIndex(a => a.id === forgotTargetAccount.id);
+      if (idx === -1) return;
+      accounts[idx].pinHash = hashPin(newPin);
+      saveAccounts(accounts);
+      saveLastUsername(accounts[idx].name);
+      saveSession(accounts[idx].id);
+      errEl.classList.add('hidden');
+      unlockAccount(accounts[idx], false);
+      showToast('تبدّل الكود السري ديالك ودخلتي بنجاح ✅');
+    });
+
     document.getElementById('lockAppBtn').addEventListener('click', () => {
+      clearSession();
       showAuthScreen();
       showToast('خرجتي من حسابك 🔒');
     });
@@ -2182,9 +2888,12 @@
 
       document.getElementById('settingsModalTitle').textContent = t.settingsTitle;
       document.getElementById('settingsModalSubtitle').textContent = t.settingsSubtitle;
-      document.querySelector('[data-stab="general"]').textContent = t.tabGeneral;
-      document.querySelector('[data-stab="language"]').textContent = t.tabLang;
-      document.querySelector('[data-stab="guide"]').textContent = t.tabGuide;
+      const smGen = document.getElementById('smGeneralTitle');
+      if (smGen) smGen.textContent = t.tabGeneral;
+      const smLng = document.getElementById('smLangTitle');
+      if (smLng) smLng.textContent = t.tabLang;
+      const smGde = document.getElementById('smGuideTitle');
+      if (smGde) smGde.textContent = t.tabGuide;
       document.getElementById('sDarkTitle').textContent = t.sDarkTitle;
       document.getElementById('sDarkDesc').textContent = t.sDarkDesc;
       document.getElementById('sDarkToggleBtn').textContent = t.sDarkBtn;
@@ -2193,7 +2902,8 @@
       document.getElementById('sExportBtn').textContent = t.sExport;
       document.getElementById('sLogoutBtn').textContent = t.sLogout;
       document.getElementById('sLangHint').textContent = t.sLangHint;
-      document.getElementById('doneSettingsBtn').textContent = t.done;
+      document.getElementById('settingsBackArrow').textContent = t.dir === 'rtl' ? '→' : '←';
+      document.getElementById('settingsBackText').textContent = t.dir === 'rtl' ? 'رجوع' : 'Retour';
 
       const logoutLbl = document.getElementById('logoutBtnLabel');
       if (logoutLbl) logoutLbl.textContent = t.logoutLabel;
@@ -2215,7 +2925,60 @@
         if (chk) chk.textContent = active ? '✅' : '';
       });
 
+      const ex = EXTRA_I18N[langKey] || EXTRA_I18N.darija;
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.textContent = val; };
+      setTxt('smWalletTitle', ex.smWalletTitle);
+      setTxt('smWalletDesc', ex.smWalletDesc);
+      setTxt('smDebtsTitle', ex.smDebtsTitle);
+      setTxt('smDebtsDesc', ex.smDebtsDesc);
+      setTxt('smBudgetTitle', ex.smBudgetTitle);
+      setTxt('smBudgetDesc', ex.smBudgetDesc);
+      setTxt('smTipsTitle', ex.smTipsTitle);
+      setTxt('smTipsDesc', ex.smTipsDesc);
+      setTxt('smAboutTitle', ex.smAboutTitle);
+      setTxt('smAboutDesc', ex.smAboutDesc);
+      setTxt('sSecurityTitle', ex.sSecurityTitle);
+      setTxt('sSecurityBtnLabel', ex.sSecurityBtn);
+      setTxt('sBackupTitle', ex.sBackupTitle);
+      setTxt('backupJsonBtn', ex.sBackupSave);
+      setTxt('restoreJsonBtn', ex.sBackupRestore);
+      setTxt('wCardLabel', ex.wCardLabel);
+      setTxt('wCardTitle', ex.wCardTitle);
+      setTxt('wDailyLbl', ex.wDaily);
+      setTxt('wWeeklyLbl', ex.wWeekly);
+      setTxt('wMonthlyLbl', ex.wMonthly);
+      setTxt('wOpenGridLbl', ex.wOpenGrid);
+      setTxt('wApplySavLbl', ex.wApplySav);
+      setTxt('gTitleLbl', ex.gTitle);
+      setTxt('gGoalPrefix', ex.gGoal);
+      setTxt('gSavedSuffix', ex.gSaved);
+      setTxt('gLeftPrefix', ex.gLeft);
+      setTxt('gShuffleLbl', ex.gShuffle);
+      setTxt('gEasyLbl', ex.gEasy);
+      setTxt('gHighLbl', ex.gHigh);
+      setTxt('gSumPrefix', ex.gSum);
+      setTxt('bSalaryLbl', ex.bSalary);
+      setTxt('debtStatLentLabel', ex.dLent);
+      setTxt('debtStatOwedLabel', ex.dOwed);
+      setTxt('debtStatNetLabel', ex.dNet);
+      setTxt('addDebtBtn', ex.dAddBtn);
+      setTxt('debtsEmptyMsg', ex.dEmpty);
+      const dName = document.getElementById('debtNameInput');
+      if (dName) dName.placeholder = ex.dNamePh;
+      const dNote = document.getElementById('debtNoteInput');
+      if (dNote) dNote.placeholder = ex.dNotePh;
+      const dtLent = document.querySelector('[data-debt-type="lent"]');
+      const dtOwed = document.querySelector('[data-debt-type="owed"]');
+      if (dtLent) dtLent.textContent = ex.dTypeLent;
+      if (dtOwed) dtOwed.textContent = ex.dTypeOwed;
+      if (currentSettingsSub === null) {
+        setTxt('settingsModalSubtitle', ex.menuSub);
+      } else if (ex.subTitles[currentSettingsSub]) {
+        setTxt('settingsModalTitle', ex.subTitles[currentSettingsSub]);
+      }
+
       renderGuideTab();
+      if (typeof renderDebts === 'function' && currentSettingsSub === 'debts') renderDebts();
     }
 
     function renderGuideTab() {
@@ -2232,41 +2995,548 @@
       `).join('');
     }
 
-    function switchSettingsTab(tab) {
-      document.querySelectorAll('.stab-btn').forEach(b => {
-        const active = b.dataset.stab === tab;
-        b.classList.toggle('accent-btn', active);
-        b.classList.toggle('app-muted', !active);
-      });
-      document.querySelectorAll('.stab-panel').forEach(p => {
-        p.classList.toggle('hidden', p.id !== `stab-${tab}`);
-      });
+    let settingsReturnView = 'months';
+    let currentSettingsSub = null; // null = stacked menu list, otherwise sub-page key
+
+    const EXTRA_I18N = {
+      darija: {
+        menuSub: 'اختار القسم اللي بغيتي',
+        smGeneralDesc: 'الوضع الليلي، الألوان، النسخة الاحتياطية والأمان',
+        smLangDesc: 'بدّل لغة التطبيق وقت ما بغيتي',
+        smWalletTitle: 'محفظة التوفير (1000 د.م+)',
+        smWalletDesc: 'تقسيمات ذكية باش تجمع الهدف ديالك',
+        smDebtsTitle: 'دفتر الديون والسلف',
+        smDebtsDesc: 'شكون كتسالو وشكون كيسالك',
+        smBudgetTitle: 'تقسيم الصالير (50/30/20)',
+        smBudgetDesc: 'عرف شحال تصرف وشحال تخبّي',
+        smGuideDesc: 'كيفاش تستعمل مصروفي خطوة بخطوة',
+        smTipsTitle: 'نصائح ذكية للتوفير',
+        smTipsDesc: 'حيل مجربة باش يبقى لك الصرف آخر الشهر',
+        smAboutTitle: 'حول التطبيق والخصوصية',
+        smAboutDesc: 'فين كتحفظ بياناتك ومعلومات التطبيق',
+        sSecurityTitle: 'الأمان والكود السري',
+        sSecurityBtn: '🔐 تبديل الكود السري أو سؤال الأمان',
+        sBackupTitle: 'النسخة الاحتياطية (باش ما يضيع والو)',
+        sBackupSave: '💾 حفظ نسخة',
+        sBackupRestore: '♻️ استرجاع نسخة',
+        wCardLabel: 'محفظة التوفير الذكية',
+        wCardTitle: 'شحال بغيتي تجمع؟',
+        wDaily: 'كل نهار',
+        wWeekly: 'كل سيمانة',
+        wMonthly: 'كل شهر',
+        wOpenGrid: 'افتح جدول مربعات التوفير (أرقام عشوائية)',
+        wApplySav: 'حط المبلغ الشهري فحصالة هاد الشهر',
+        gTitle: '🎯 تحدّي التوفير',
+        gGoal: 'الهدف',
+        gSaved: 'د.م تخبّات',
+        gLeft: 'بقا:',
+        gShuffle: '🔀 خلط',
+        gEasy: 'ساهل',
+        gHigh: 'كبير',
+        gSum: 'المجموع المضبوط:',
+        gAll: 'الكل',
+        gLeftF: 'باقي',
+        gDoneF: 'تخبّا',
+        bSalary: 'دخل الصالير أو الميزانية الشهرية ديالك:',
+        dLent: 'كتسال',
+        dOwed: 'كيسالوك',
+        dNet: 'الصافي',
+        dPaid: 'تخلصو ✓',
+        dAll: 'الكل',
+        dAddBtn: '+ زيادة',
+        dNamePh: 'سمية الشخص...',
+        dNotePh: 'ملاحظة (اختياري)...',
+        dEmpty: 'ما كاين حتى سلف أو دين حالياً.',
+        dTypeLent: '↗️ كنْسَالو (عطيتو)',
+        dTypeOwed: '↙️ كيسالني (خديت)',
+        subTitles: {
+          general: '⚙️ الإعدادات والمظهر',
+          language: '🌍 اللغة / Language',
+          wallet: '💰 محفظة التوفير (1000 د.م+)',
+          'wallet-grid': '🎯 جدول مربعات التوفير',
+          debts: '🤝 دفتر الديون والسلف',
+          budget: '🧮 تقسيم الصالير (50/30/20)',
+          guide: '📖 شرح ودليل التطبيق',
+          tips: '💡 نصائح ذكية للتوفير',
+          about: 'ℹ️ حول التطبيق والخصوصية'
+        }
+      },
+      ar: {
+        menuSub: 'اختر القسم المطلوب',
+        smGeneralDesc: 'الوضع الليلي، الألوان، النسخة الاحتياطية والأمان',
+        smLangDesc: 'غيّر لغة التطبيق في أي وقت',
+        smWalletTitle: 'محفظة التوفير (+1000 د.م)',
+        smWalletDesc: 'خطط ذكية لتحقيق هدفك المالي',
+        smDebtsTitle: 'دفتر الديون والسلف',
+        smDebtsDesc: 'تابع ما لك وما عليك بسهولة',
+        smBudgetTitle: 'تقسيم الراتب (50/30/20)',
+        smBudgetDesc: 'اعرف كم تنفق وكم تدخر شهرياً',
+        smGuideDesc: 'شرح استعمال تطبيق مصروفي خطوة بخطوة',
+        smTipsTitle: 'نصائح ذكية للتوفير',
+        smTipsDesc: 'طرق عملية لزيادة مدخراتك',
+        smAboutTitle: 'حول التطبيق والخصوصية',
+        smAboutDesc: 'مكان حفظ بياناتك ومعلومات التطبيق',
+        sSecurityTitle: 'الأمان والرمز السري',
+        sSecurityBtn: '🔐 تغيير الرمز السري أو سؤال الأمان',
+        sBackupTitle: 'النسخة الاحتياطية للبيانات',
+        sBackupSave: '💾 حفظ نسخة',
+        sBackupRestore: '♻️ استرجاع نسخة',
+        wCardLabel: 'محفظة التوفير الذكية',
+        wCardTitle: 'كم ترغب في ادخاره؟',
+        wDaily: 'يومياً',
+        wWeekly: 'أسبوعياً',
+        wMonthly: 'شهرياً',
+        wOpenGrid: 'افتح جدول مربعات التوفير (أرقام عشوائية)',
+        wApplySav: 'إضافة المبلغ الشهري لمدخرات هذا الشهر',
+        gTitle: '🎯 تحدّي التوفير',
+        gGoal: 'الهدف',
+        gSaved: 'د.م مدّخرة',
+        gLeft: 'المتبقي:',
+        gShuffle: '🔀 إعادة توزيع',
+        gEasy: 'سهل',
+        gHigh: 'مرتفع',
+        gSum: 'المجموع الدقيق:',
+        gAll: 'الكل',
+        gLeftF: 'المتبقي',
+        gDoneF: 'تم',
+        bSalary: 'أدخل راتبك أو ميزانيتك الشهرية:',
+        dLent: 'لك عند الناس',
+        dOwed: 'عليك للناس',
+        dNet: 'الصافي',
+        dPaid: 'مسدّدة ✓',
+        dAll: 'الكل',
+        dAddBtn: '+ إضافة',
+        dNamePh: 'اسم الشخص...',
+        dNotePh: 'ملاحظة (اختياري)...',
+        dEmpty: 'لا توجد ديون أو سلف مسجّلة حالياً.',
+        dTypeLent: '↗️ لي عليه (أقرضته)',
+        dTypeOwed: '↙️ له عليّ (استلفت)',
+        subTitles: {
+          general: '⚙️ الإعدادات والمظهر',
+          language: '🌍 اللغة / Language',
+          wallet: '💰 محفظة التوفير (+1000 د.م)',
+          'wallet-grid': '🎯 جدول مربعات التوفير',
+          debts: '🤝 دفتر الديون والسلف',
+          budget: '🧮 تقسيم الراتب (50/30/20)',
+          guide: '📖 دليل استخدام التطبيق',
+          tips: '💡 نصائح ذكية للتوفير',
+          about: 'ℹ️ حول التطبيق والخصوصية'
+        }
+      },
+      fr: {
+        menuSub: 'Choisissez une section',
+        smGeneralDesc: 'Mode sombre, couleurs, sauvegarde et sécurité',
+        smLangDesc: 'Changer la langue à tout moment',
+        smWalletTitle: 'Objectif d’épargne (1000 DH+)',
+        smWalletDesc: 'Planifiez votre épargne facilement',
+        smDebtsTitle: 'Carnet de dettes & prêts',
+        smDebtsDesc: 'Suivez ce qu’on vous doit et vos dettes',
+        smBudgetTitle: 'Répartition salaire (50/30/20)',
+        smBudgetDesc: 'Savoir combien dépenser et épargner',
+        smGuideDesc: 'Guide d’utilisation pas à pas',
+        smTipsTitle: 'Conseils pour économiser',
+        smTipsDesc: 'Astuces simples pour finir le mois en positif',
+        smAboutTitle: 'À propos & confidentialité',
+        smAboutDesc: 'Où sont enregistrées vos données',
+        sSecurityTitle: 'Sécurité & code PIN',
+        sSecurityBtn: '🔐 Changer le code PIN ou la question',
+        sBackupTitle: 'Sauvegarde des données (JSON)',
+        sBackupSave: '💾 Sauvegarder',
+        sBackupRestore: '♻️ Restaurer',
+        wCardLabel: 'Tirelire intelligente',
+        wCardTitle: 'Combien voulez-vous épargner ?',
+        wDaily: 'Par jour',
+        wWeekly: 'Par semaine',
+        wMonthly: 'Par mois',
+        wOpenGrid: 'Ouvrir la grille défi d’épargne',
+        wApplySav: 'Ajouter le montant mensuel à ce mois',
+        gTitle: '🎯 Défi épargne',
+        gGoal: 'Objectif',
+        gSaved: 'DH épargnés',
+        gLeft: 'Reste :',
+        gShuffle: '🔀 Mélanger',
+        gEasy: 'Facile',
+        gHigh: 'Élevé',
+        gSum: 'Total exact :',
+        gAll: 'Tout',
+        gLeftF: 'Reste',
+        gDoneF: 'Fait',
+        bSalary: 'Entrez votre salaire ou budget mensuel :',
+        dLent: 'À recevoir',
+        dOwed: 'À payer',
+        dNet: 'Solde net',
+        dPaid: 'Payé ✓',
+        dAll: 'Tout',
+        dAddBtn: '+ Ajouter',
+        dNamePh: 'Nom de la personne...',
+        dNotePh: 'Note (optionnel)...',
+        dEmpty: 'Aucune dette ou prêt enregistré.',
+        dTypeLent: '↗️ On me doit (prêté)',
+        dTypeOwed: '↙️ Je dois (emprunté)',
+        subTitles: {
+          general: '⚙️ Paramètres & Apparence',
+          language: '🌍 Langue / Language',
+          wallet: '💰 Objectif d’épargne (1000 DH+)',
+          'wallet-grid': '🎯 Grille défi d’épargne',
+          debts: '🤝 Carnet de dettes & prêts',
+          budget: '🧮 Répartition salaire (50/30/20)',
+          guide: '📖 Guide d’utilisation',
+          tips: '💡 Conseils pour économiser',
+          about: 'ℹ️ À propos & confidentialité'
+        }
+      }
+    };
+
+    const SUB_TITLES = EXTRA_I18N.darija.subTitles;
+
+    function showSettingsMenu() {
+      currentSettingsSub = null;
+      document.getElementById('settingsMenuList').classList.remove('hidden');
+      document.querySelectorAll('.stab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('settingsModalTitle').textContent = '⚙️ الإعدادات';
+      const _exMenu = EXTRA_I18N[getCurrentLang()] || EXTRA_I18N.darija;
+      document.getElementById('settingsModalSubtitle').textContent = _exMenu.menuSub;
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
-    function openSettingsModal(defaultTab = 'general') {
+    function openSettingsSub(sub) {
+      currentSettingsSub = sub;
+      document.getElementById('settingsMenuList').classList.add('hidden');
+      document.querySelectorAll('.stab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `stab-${sub}`);
+      });
+      const _ex = EXTRA_I18N[getCurrentLang()] || EXTRA_I18N.darija;
+      document.getElementById('settingsModalTitle').textContent = (_ex.subTitles && _ex.subTitles[sub]) || SUB_TITLES[sub] || '⚙️ الإعدادات';
+      document.getElementById('settingsModalSubtitle').textContent = '';
+      if (sub === 'wallet') updateWalletCalc();
+      if (sub === 'budget') updateSalaryCalc();
+      if (sub === 'debts' && typeof renderDebts === 'function') renderDebts();
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    function openSettingsModal() {
+      settingsReturnView = activeMonth ? 'detail' : 'months';
       applyLanguage();
-      switchSettingsTab(defaultTab);
-      const modal = document.getElementById('settingsModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      document.getElementById('mainHeader').classList.add('hidden');
+      document.getElementById('monthsView').classList.add('hidden');
+      document.getElementById('monthDetailView').classList.add('hidden');
+      document.getElementById('settingsView').classList.remove('hidden');
+      showSettingsMenu();
     }
 
     function closeSettingsModal() {
-      const modal = document.getElementById('settingsModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      // If inside the Savings Grid sub-page, go back to the Wallet planner first!
+      if (currentSettingsSub === 'wallet-grid') {
+        openSettingsSub('wallet');
+        return;
+      }
+      // If inside a sub-page, go back to the stacked Settings menu first!
+      if (currentSettingsSub !== null) {
+        showSettingsMenu();
+        return;
+      }
+      document.getElementById('settingsView').classList.add('hidden');
+      document.getElementById('mainHeader').classList.remove('hidden');
+      if (settingsReturnView === 'detail' && activeMonth) {
+        document.getElementById('monthDetailView').classList.remove('hidden');
+      } else {
+        document.getElementById('monthsView').classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
-    document.getElementById('openSettingsBtn').addEventListener('click', () => openSettingsModal('general'));
-    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
-    document.getElementById('doneSettingsBtn').addEventListener('click', closeSettingsModal);
-    document.getElementById('settingsModal').addEventListener('click', (e) => {
-      if (e.target.id === 'settingsModal') closeSettingsModal();
+    function updateWalletCalc() {
+      const goal = toNum(document.getElementById('walletGoalInput').value) || 0;
+      const months = Number(document.getElementById('walletMonthsSelect').value) || 1;
+      const monthly = months > 0 ? goal / months : 0;
+      const weekly = months > 0 ? goal / (months * 4) : 0;
+      const daily = months > 0 ? goal / (months * 30) : 0;
+
+      document.getElementById('walletDaily').textContent = `${formatAmount(Math.ceil(daily))} د.م`;
+      document.getElementById('walletWeekly').textContent = `${formatAmount(Math.ceil(weekly))} د.م`;
+      document.getElementById('walletMonthly').textContent = `${formatAmount(Math.ceil(monthly))} د.م`;
+    }
+
+    function updateSalaryCalc() {
+      const salary = toNum(document.getElementById('salaryCalcInput').value) || 0;
+      document.getElementById('split50Val').textContent = `${formatAmount(Math.round(salary * 0.5))} د.م`;
+      document.getElementById('split30Val').textContent = `${formatAmount(Math.round(salary * 0.3))} د.م`;
+      document.getElementById('split20Val').textContent = `${formatAmount(Math.round(salary * 0.2))} د.م`;
+    }
+
+    document.querySelectorAll('.smenu-row').forEach(row => {
+      row.addEventListener('click', () => openSettingsSub(row.dataset.openSub));
     });
 
-    document.querySelectorAll('.stab-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchSettingsTab(btn.dataset.stab));
+    document.querySelectorAll('.goal-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('walletGoalInput').value = btn.dataset.goal;
+        updateWalletCalc();
+      });
     });
+
+    document.getElementById('walletGoalInput').addEventListener('input', updateWalletCalc);
+    document.getElementById('walletMonthsSelect').addEventListener('change', updateWalletCalc);
+    document.getElementById('salaryCalcInput').addEventListener('input', updateSalaryCalc);
+
+    document.getElementById('applyWalletToSavingsBtn').addEventListener('click', () => {
+      const goal = toNum(document.getElementById('walletGoalInput').value) || 0;
+      const months = Number(document.getElementById('walletMonthsSelect').value) || 1;
+      const monthly = Math.ceil(goal / months);
+      const targetMonth = activeMonth || CURRENT_MONTH;
+      const data = getMonthData(selectedYear, targetMonth, true);
+      data.savings.amount = String(monthly);
+      saveStore();
+      if (activeMonth === targetMonth) {
+        renderSavingsCard();
+        updateMonthSummaryUI();
+      }
+      showToast(`تحطات ${formatAmount(monthly)} د.م فحصالة ${MONTH_NAMES[targetMonth - 1]} 🐷`);
+    });
+
+    // --- SAVINGS BOXES CHALLENGE (EXACT SUM RANDOM DISTRIBUTION) ---
+    function loadSavingsGrid() {
+      try {
+        const raw = localStorage.getItem(storageKeyFor('savings_grid'));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.boxes) && parsed.boxes.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function saveSavingsGrid(data) {
+      try {
+        localStorage.setItem(storageKeyFor('savings_grid'), JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function generateRandomExactBoxes(goal, count) {
+      const target = Math.max(1, Math.round(Number(goal) || 1000));
+      const n = Math.max(1, Math.min(365, Math.round(Number(count) || 30)));
+
+      // Generate random weights for varied, motivating amounts
+      const weights = Array.from({ length: n }, () => 0.45 + Math.random() * 1.1);
+      const wSum = weights.reduce((a, b) => a + b, 0);
+
+      // Use multiples of 5 when the target permits clean distribution
+      const useStep5 = target >= n * 5 && target % 5 === 0;
+      const step = useStep5 ? 5 : 1;
+      const totalUnits = Math.round(target / step);
+
+      let units = weights.map(w => Math.max(1, Math.floor((w / wSum) * totalUnits)));
+      let currentSum = units.reduce((a, b) => a + b, 0);
+
+      // Adjust difference randomly so exact sum === target!
+      let guard = 0;
+      while (currentSum < totalUnits && guard < 10000) {
+        const idx = Math.floor(Math.random() * n);
+        units[idx] += 1;
+        currentSum += 1;
+        guard++;
+      }
+      while (currentSum > totalUnits && guard < 20000) {
+        const idx = Math.floor(Math.random() * n);
+        if (units[idx] > 1) {
+          units[idx] -= 1;
+          currentSum -= 1;
+        }
+        guard++;
+      }
+
+      // Shuffle order so small & big amounts are pleasantly mixed
+      for (let i = units.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [units[i], units[j]] = [units[j], units[i]];
+      }
+
+      return units.map((u, i) => ({
+        id: i + 1,
+        amount: u * step,
+        checked: false
+      }));
+    }
+
+    function ensureSavingsGrid(forceRegen = false) {
+      const goal = Math.max(1, Math.round(toNum(document.getElementById('walletGoalInput').value) || 1000));
+      const months = Number(document.getElementById('walletMonthsSelect').value) || 1;
+      const count = months * 30;
+
+      let grid = loadSavingsGrid();
+      if (forceRegen || !grid || grid.goal !== goal || grid.count !== count) {
+        grid = {
+          goal,
+          months,
+          count,
+          boxes: generateRandomExactBoxes(goal, count)
+        };
+        saveSavingsGrid(grid);
+      }
+      return grid;
+    }
+
+    let gridFilterMode = 'all';
+    let gridActiveMonthIdx = 0;
+    let lastToggledBoxId = null;
+
+    function updateGridFilterUI() {
+      document.querySelectorAll('#gridFilterGroup [data-grid-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gridFilter === gridFilterMode);
+      });
+    }
+
+    document.querySelectorAll('#gridFilterGroup [data-grid-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        gridFilterMode = btn.dataset.gridFilter;
+        updateGridFilterUI();
+        const grid = ensureSavingsGrid(false);
+        renderSavingsGrid(grid);
+      });
+    });
+
+    function renderSavingsGrid(grid) {
+      const totalGoal = grid.boxes.reduce((s, b) => s + b.amount, 0);
+      const saved = grid.boxes.reduce((s, b) => s + (b.checked ? b.amount : 0), 0);
+      const doneCount = grid.boxes.filter(b => b.checked).length;
+      const leftCount = grid.boxes.length - doneCount;
+      const remaining = Math.max(0, totalGoal - saved);
+      const pct = totalGoal > 0 ? Math.round((saved / totalGoal) * 100) : 0;
+
+      document.getElementById('gridSavedAmt').textContent = formatAmount(saved);
+      document.getElementById('gridGoalAmt').textContent = formatAmount(totalGoal);
+      document.getElementById('gridRemainingAmt').textContent = formatAmount(remaining);
+      document.getElementById('gridDoneCount').textContent = `${doneCount} / ${grid.boxes.length}`;
+      document.getElementById('gridProgressPct').textContent = `${pct}%`;
+      document.getElementById('gridExactSumLabel').textContent = `${formatAmount(totalGoal)} د.م`;
+
+      // Circular SVG Progress Ring (r=22 -> C=138.23)
+      const circumference = 138.23;
+      const offset = circumference - (pct / 100) * circumference;
+      const ringEl = document.getElementById('gridRingFill');
+      if (ringEl) ringEl.style.strokeDashoffset = offset.toFixed(2);
+
+      // Update Filter pill counts cleanly
+      const fAll = document.querySelector('[data-grid-filter="all"]');
+      const fLeft = document.querySelector('[data-grid-filter="left"]');
+      const fDone = document.querySelector('[data-grid-filter="done"]');
+      const _gex = EXTRA_I18N[getCurrentLang()] || EXTRA_I18N.darija;
+      if (fAll) fAll.textContent = `${_gex.gAll} ${grid.boxes.length}`;
+      if (fLeft) fLeft.textContent = `${_gex.gLeftF} ${leftCount}`;
+      if (fDone) fDone.textContent = `${_gex.gDoneF} ${doneCount}`;
+      updateGridFilterUI();
+
+      // Month paging (30 boxes per screen -> zero endless scrolling!)
+      const pageSize = 30;
+      const totalPages = Math.max(1, Math.ceil(grid.boxes.length / pageSize));
+      if (gridActiveMonthIdx >= totalPages) gridActiveMonthIdx = 0;
+
+      const tabsWrap = document.getElementById('gridMonthTabsWrap');
+      let viewBoxes = grid.boxes;
+      if (totalPages > 1 && gridFilterMode === 'all') {
+        tabsWrap.classList.remove('hidden');
+        tabsWrap.innerHTML = Array.from({ length: totalPages }, (_, idx) => {
+          const slice = grid.boxes.slice(idx * pageSize, (idx + 1) * pageSize);
+          const sDone = slice.filter(b => b.checked).length;
+          return `<button type="button" data-grid-page="${idx}" class="sav-month-tab ${idx === gridActiveMonthIdx ? 'active' : ''}">
+            ش${idx + 1} <span class="opacity-80 font-semibold">(${sDone}/${slice.length})</span>
+          </button>`;
+        }).join('');
+        tabsWrap.querySelectorAll('[data-grid-page]').forEach(tab => {
+          tab.addEventListener('click', () => {
+            gridActiveMonthIdx = Number(tab.dataset.gridPage);
+            renderSavingsGrid(grid);
+          });
+        });
+        viewBoxes = grid.boxes.slice(gridActiveMonthIdx * pageSize, (gridActiveMonthIdx + 1) * pageSize);
+      } else {
+        tabsWrap.classList.add('hidden');
+        tabsWrap.innerHTML = '';
+      }
+
+      if (gridFilterMode === 'left') {
+        viewBoxes = grid.boxes.filter(b => !b.checked);
+      } else if (gridFilterMode === 'done') {
+        viewBoxes = grid.boxes.filter(b => b.checked);
+      }
+
+      const avg = grid.boxes.length > 0 ? totalGoal / grid.boxes.length : 0;
+      const container = document.getElementById('savingsBoxesGrid');
+      const emptyMsg = document.getElementById('gridEmptyFilterMsg');
+
+      if (viewBoxes.length === 0) {
+        container.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        emptyMsg.textContent = gridFilterMode === 'done'
+          ? 'مازال ما شطّبتي حتى مربع. برك على أي رقم ملي تخبّيه!'
+          : 'تبارك الله عليك! كمّلتي جميع المربعات 🎉';
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      container.innerHTML = viewBoxes.map(box => {
+        const tierClass = box.checked
+          ? 'sav-tile-checked'
+          : (box.amount <= avg * 0.78 ? 'sav-tile-easy' : (box.amount >= avg * 1.22 ? 'sav-tile-high' : 'sav-tile-med'));
+        const popClass = box.id === lastToggledBoxId ? 'sav-tile-pop' : '';
+        return `
+          <button type="button" data-box-id="${box.id}" class="sav-tile ${tierClass} ${popClass}">
+            <span class="absolute top-1 right-1.5 text-[8px] font-bold leading-none ${box.checked ? 'text-amber-300' : 'app-muted opacity-70'}">${box.checked ? '✓' : box.id}</span>
+            <span class="text-[13px] font-extrabold leading-none tracking-tight mt-1 ${box.checked ? 'line-through opacity-90' : ''}">${formatAmount(box.amount)}</span>
+            <span class="text-[8px] font-bold leading-none mt-0.5 ${box.checked ? 'text-white/75' : 'app-muted'}">د.م</span>
+          </button>
+        `;
+      }).join('');
+      lastToggledBoxId = null;
+
+      container.querySelectorAll('.sav-tile').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.boxId);
+          const target = grid.boxes.find(b => b.id === id);
+          if (!target) return;
+          target.checked = !target.checked;
+          lastToggledBoxId = id;
+          saveSavingsGrid(grid);
+          renderSavingsGrid(grid);
+          const nowDone = grid.boxes.every(b => b.checked);
+          if (nowDone) {
+            showToast('مبروك! كمّلتي التحدّي وجمعتي الهدف كامل 🎉');
+          } else if (target.checked) {
+            showToast(`تخبّات ${formatAmount(target.amount)} د.م ✓`);
+          }
+        });
+      });
+    }
+
+    document.getElementById('openSavingsGridBtn').addEventListener('click', () => {
+      const grid = ensureSavingsGrid(false);
+      gridFilterMode = 'all';
+      gridActiveMonthIdx = 0;
+      openSettingsSub('wallet-grid');
+      renderSavingsGrid(grid);
+    });
+
+    document.getElementById('reshuffleGridBtn').addEventListener('click', () => {
+      const current = loadSavingsGrid();
+      const hasChecked = current && current.boxes.some(b => b.checked);
+      const doShuffle = () => {
+        const grid = ensureSavingsGrid(true);
+        renderSavingsGrid(grid);
+        showToast('تخلطو الأرقام من جديد بنفس المجموع 🔀');
+      };
+      if (hasChecked) {
+        openConfirmModal(
+          'إعادة خلط الأرقام',
+          'إلا عاودتي خلطتي الأرقام غيتعاود الجدول من الصفر بنفس المبلغ. واش متأكد؟',
+          doShuffle
+        );
+      } else {
+        doShuffle();
+      }
+    });
+
+    document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
 
     document.getElementById('sDarkToggleBtn').addEventListener('click', () => {
       prefs.dark = !prefs.dark;
@@ -2280,7 +3550,9 @@
     });
 
     document.getElementById('sLogoutBtn').addEventListener('click', () => {
+      currentSettingsSub = null;
       closeSettingsModal();
+      clearSession();
       showAuthScreen();
       showToast('خرجتي من حسابك 🔒');
     });
@@ -2297,7 +3569,378 @@
     // Init
     applyPrefs();
     applyLanguage();
-    showAuthScreen();
+    (function bootSession() {
+      const savedId = loadSession();
+      if (savedId) {
+        const matched = loadAccounts().find(a => a.id === savedId);
+        if (matched) {
+          unlockAccount(matched, false);
+          return;
+        }
+      }
+      showAuthScreen();
+    })();
+  
+    // --- SECURITY MODAL (CHANGE PIN & SECURITY QUESTION) ---
+    const securityModal = document.getElementById('securityModal');
+    function openSecurityModal() {
+      if (!currentAccount) return;
+      document.getElementById('secOldPinInput').value = '';
+      document.getElementById('secNewPinInput').value = '';
+      document.getElementById('secConfPinInput').value = '';
+      document.getElementById('secQuestionSelect').value = '';
+      document.getElementById('secAnswerInput').value = '';
+      securityModal.classList.remove('hidden');
+      securityModal.classList.add('flex');
+    }
+    function closeSecurityModal() {
+      securityModal.classList.add('hidden');
+      securityModal.classList.remove('flex');
+    }
+    document.getElementById('openSecurityModalBtn').addEventListener('click', openSecurityModal);
+    document.getElementById('closeSecurityModalBtn').addEventListener('click', closeSecurityModal);
+    document.getElementById('cancelSecurityModalBtn').addEventListener('click', closeSecurityModal);
+    securityModal.addEventListener('click', e => { if (e.target === securityModal) closeSecurityModal(); });
+
+    document.getElementById('saveSecurityModalBtn').addEventListener('click', () => {
+      if (!currentAccount) return;
+      const oldPin = document.getElementById('secOldPinInput').value.trim();
+      const newPin = document.getElementById('secNewPinInput').value.trim();
+      const confPin = document.getElementById('secConfPinInput').value.trim();
+      const newQ = document.getElementById('secQuestionSelect').value;
+      const newA = document.getElementById('secAnswerInput').value.trim().toLowerCase();
+
+      const accounts = loadAccounts();
+      const idx = accounts.findIndex(a => a.id === currentAccount.id);
+      if (idx === -1) return;
+
+      if (!oldPin || hashPin(oldPin) !== accounts[idx].pinHash) {
+        showToast('الكود السري الحالي غالط ❌');
+        return;
+      }
+      if (!newPin && !newQ) {
+        showToast('دخل كود جديد أو اختار سؤال أمان جديد');
+        return;
+      }
+      if (newPin) {
+        if (newPin.length < 4) {
+          showToast('الكود الجديد خاصو 4 أرقام على الأقل');
+          return;
+        }
+        if (newPin !== confPin) {
+          showToast('تأكيد الكود ما متطابقش');
+          return;
+        }
+        accounts[idx].pinHash = hashPin(newPin);
+      }
+      if (newQ) {
+        if (newA.length < 2) {
+          showToast('اكتب الجواب على السؤال الجديد');
+          return;
+        }
+        accounts[idx].secQuestion = newQ;
+        accounts[idx].secAnswerHash = hashPin(newA);
+      }
+      saveAccounts(accounts);
+      currentAccount = accounts[idx];
+      closeSecurityModal();
+      showToast('تحدّثات إعدادات الأمان بنجاح 🔐');
+    });
+
+    // --- BACKUP & RESTORE (JSON FILE + COPY/PASTE FALLBACK) ---
+    const backupModal = document.getElementById('backupModal');
+    const backupTextarea = document.getElementById('backupJsonTextarea');
+    const backupCopyBtn = document.getElementById('backupCopyBtn');
+    const backupUploadFileBtn = document.getElementById('backupUploadFileBtn');
+    const backupApplyRestoreBtn = document.getElementById('backupApplyRestoreBtn');
+    const restoreJsonFileInput = document.getElementById('restoreJsonFileInput');
+
+    function buildBackupPayload() {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('masroufi_')) {
+          data[k] = localStorage.getItem(k);
+        }
+      }
+      return JSON.stringify({ app: 'masroufi', version: 1, exportedAt: new Date().toISOString(), data });
+    }
+
+    function applyBackupPayload(rawText) {
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (e) {
+        showToast('كود النسخة الاحتياطية ما صحيحش ❌');
+        return false;
+      }
+      if (!parsed || parsed.app !== 'masroufi' || !parsed.data || typeof parsed.data !== 'object') {
+        showToast('هاد الملف ماشي نسخة ديال مصروفي ❌');
+        return false;
+      }
+      Object.entries(parsed.data).forEach(([k, v]) => {
+        if (k.startsWith('masroufi_') && typeof v === 'string') {
+          localStorage.setItem(k, v);
+        }
+      });
+      // Reload in-memory state immediately
+      store = loadStore();
+      catPrefs = loadCatPrefs();
+      prefs = loadPrefs();
+      applyPrefs();
+      applyLanguage();
+      if (activeMonth) {
+        renderMonthDetail();
+      } else {
+        renderMonthsDashboard();
+      }
+      if (typeof renderDebts === 'function') renderDebts();
+      showToast('ترجّعات جميع البيانات بنجاح ♻️');
+      return true;
+    }
+
+    function openBackupModal(mode) {
+      backupModal.classList.remove('hidden');
+      backupModal.classList.add('flex');
+      backupCopyBtn.classList.add('hidden');
+      backupUploadFileBtn.classList.add('hidden');
+      backupApplyRestoreBtn.classList.add('hidden');
+      if (mode === 'export') {
+        document.getElementById('backupModalTitle').textContent = '💾 حفظ نسخة احتياطية';
+        document.getElementById('backupModalDesc').textContent = 'تم تجهيز النسخة! نسخ هاد الكود وحطو فملاحظات الأيفون (Notes) باش إلا بدلتي التليفون ترجع بياناتك فثانية.';
+        backupTextarea.value = buildBackupPayload();
+        backupTextarea.readOnly = true;
+        backupCopyBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('backupModalTitle').textContent = '♻️ استرجاع نسخة احتياطية';
+        document.getElementById('backupModalDesc').textContent = 'اختار ملف JSON ديال النسخة أو لصّق الكود هنا لتحت:';
+        backupTextarea.value = '';
+        backupTextarea.readOnly = false;
+        backupUploadFileBtn.classList.remove('hidden');
+        backupApplyRestoreBtn.classList.remove('hidden');
+      }
+    }
+    function closeBackupModal() {
+      backupModal.classList.add('hidden');
+      backupModal.classList.remove('flex');
+    }
+
+    document.getElementById('backupJsonBtn').addEventListener('click', () => {
+      const jsonStr = buildBackupPayload();
+      // Attempt direct file download, and also open copy modal (reliable on iOS!)
+      try {
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `masroufi-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) {}
+      openBackupModal('export');
+    });
+
+    document.getElementById('restoreJsonBtn').addEventListener('click', () => openBackupModal('import'));
+    document.getElementById('closeBackupModalBtn').addEventListener('click', closeBackupModal);
+    backupModal.addEventListener('click', e => { if (e.target === backupModal) closeBackupModal(); });
+
+    backupCopyBtn.addEventListener('click', () => {
+      backupTextarea.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(backupTextarea.value)
+          .then(() => showToast('تنسخ كود النسخة الاحتياطية 📋'))
+          .catch(() => { document.execCommand('copy'); showToast('تنسخ كود النسخة 📋'); });
+      } else {
+        document.execCommand('copy');
+        showToast('تنسخ كود النسخة 📋');
+      }
+    });
+
+    backupUploadFileBtn.addEventListener('click', () => restoreJsonFileInput.click());
+    restoreJsonFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (applyBackupPayload(String(reader.result || ''))) closeBackupModal();
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    backupApplyRestoreBtn.addEventListener('click', () => {
+      const txt = backupTextarea.value.trim();
+      if (!txt) {
+        showToast('لصّق كود النسخة الاحتياطية الأول');
+        return;
+      }
+      if (applyBackupPayload(txt)) closeBackupModal();
+    });
+
+    // --- DEBTS & LOANS LEDGER ---
+    let debtFormType = 'lent';
+    let debtFilter = 'all';
+
+    function loadDebts() {
+      try {
+        const raw = localStorage.getItem(storageKeyFor('debts'));
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveDebts(list) {
+      try {
+        localStorage.setItem(storageKeyFor('debts'), JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function updateDebtTypeUI() {
+      document.querySelectorAll('#debtTypeToggle [data-debt-type]').forEach(btn => {
+        const active = btn.dataset.debtType === debtFormType;
+        btn.className = 'debt-type-btn py-2 rounded-xl text-xs font-extrabold border transition ';
+        if (active && debtFormType === 'lent') {
+          btn.className += 'bg-emerald-600 text-white border-transparent';
+        } else if (active && debtFormType === 'owed') {
+          btn.className += 'bg-rose-500 text-white border-transparent';
+        } else {
+          btn.className += 'app-surface-2';
+        }
+      });
+    }
+
+    document.querySelectorAll('#debtTypeToggle [data-debt-type]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        debtFormType = btn.dataset.debtType;
+        updateDebtTypeUI();
+      });
+    });
+
+    document.querySelectorAll('#debtFilterGroup [data-debt-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        debtFilter = btn.dataset.debtFilter;
+        document.querySelectorAll('#debtFilterGroup [data-debt-filter]').forEach(b => {
+          b.classList.toggle('active', b.dataset.debtFilter === debtFilter);
+        });
+        renderDebts();
+      });
+    });
+
+    function renderDebts() {
+      const ex = EXTRA_I18N[getCurrentLang()] || EXTRA_I18N.darija;
+      const list = loadDebts();
+      const lentTotal = list.filter(d => d.type === 'lent' && !d.paid).reduce((s, d) => s + Number(d.amount || 0), 0);
+      const owedTotal = list.filter(d => d.type === 'owed' && !d.paid).reduce((s, d) => s + Number(d.amount || 0), 0);
+      const net = lentTotal - owedTotal;
+
+      document.getElementById('debtStatLentVal').textContent = `${formatAmount(lentTotal)} د.م`;
+      document.getElementById('debtStatOwedVal').textContent = `${formatAmount(owedTotal)} د.م`;
+      const netEl = document.getElementById('debtStatNetVal');
+      netEl.textContent = `${net > 0 ? '+' : ''}${formatAmount(net)} د.م`;
+      netEl.style.color = net >= 0 ? 'var(--accent)' : '#f43f5e';
+
+      const fBtns = {
+        all: `${ex.dAll} ${list.length}`,
+        lent: `${ex.dLent} ${list.filter(d => d.type === 'lent' && !d.paid).length}`,
+        owed: `${ex.dOwed} ${list.filter(d => d.type === 'owed' && !d.paid).length}`,
+        paid: `${ex.dPaid} ${list.filter(d => d.paid).length}`
+      };
+      Object.entries(fBtns).forEach(([k, txt]) => {
+        const b = document.querySelector(`[data-debt-filter="${k}"]`);
+        if (b) b.textContent = txt;
+      });
+
+      const filtered = list.filter(d => {
+        if (debtFilter === 'lent') return d.type === 'lent' && !d.paid;
+        if (debtFilter === 'owed') return d.type === 'owed' && !d.paid;
+        if (debtFilter === 'paid') return d.paid;
+        return true;
+      });
+
+      const container = document.getElementById('debtsList');
+      const emptyEl = document.getElementById('debtsEmptyMsg');
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      container.innerHTML = filtered.map(item => `
+        <div class="app-surface border rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-sm ${item.paid ? 'opacity-65 checked-card' : ''}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <input type="checkbox" class="chk-box debt-chk" data-debt-id="${item.id}" ${item.paid ? 'checked' : ''} />
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate ${item.paid ? 'line-through' : ''}">${escapeHtml(item.name)}</div>
+              <div class="text-[10px] app-muted truncate">
+                ${item.type === 'lent' ? '↗️' : '↙️'} ${item.date || ''}${item.note ? ' • ' + escapeHtml(item.note) : ''}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <strong class="text-xs font-extrabold ${item.type === 'lent' ? 'text-emerald-600' : 'text-rose-500'} ${item.paid ? 'line-through' : ''}">${formatAmount(item.amount)} د.م</strong>
+            <button type="button" data-del-debt="${item.id}" class="text-rose-500/80 hover:text-rose-600 text-xs font-bold px-1.5 py-1 rounded-lg hover:bg-rose-500/10 transition" aria-label="مسح">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.debt-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const id = chk.dataset.debtId;
+          const all = loadDebts();
+          const row = all.find(d => d.id === id);
+          if (!row) return;
+          row.paid = chk.checked;
+          saveDebts(all);
+          renderDebts();
+          showToast(row.paid ? 'تعلّم بلي تخلص ✓' : 'رجع للحساب');
+        });
+      });
+
+      container.querySelectorAll('[data-del-debt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delDebt;
+          openConfirmModal('مسح السلف', 'واش متأكد بغيتي تمسح هاد السطر من دفتر الديون؟', () => {
+            saveDebts(loadDebts().filter(d => d.id !== id));
+            renderDebts();
+            showToast('تم المسح 🗑️');
+          });
+        });
+      });
+    }
+
+    document.getElementById('addDebtBtn').addEventListener('click', () => {
+      const nameEl = document.getElementById('debtNameInput');
+      const amtEl = document.getElementById('debtAmtInput');
+      const noteEl = document.getElementById('debtNoteInput');
+      const name = nameEl.value.trim();
+      const amount = toNum(amtEl.value);
+      if (!name || amount <= 0) {
+        showToast('دخل سمية الشخص والمبلغ الأول');
+        return;
+      }
+      const list = loadDebts();
+      list.unshift({
+        id: 'd_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        name,
+        amount,
+        type: debtFormType,
+        note: noteEl.value.trim(),
+        date: new Date().toLocaleDateString('fr-MA'),
+        paid: false
+      });
+      saveDebts(list);
+      nameEl.value = '';
+      amtEl.value = '';
+      noteEl.value = '';
+      renderDebts();
+      showToast('تزاد فدفتر الديون 🤝');
+    });
+
   </script>
 </body>
 </html>
