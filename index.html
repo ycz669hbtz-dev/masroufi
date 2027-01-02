@@ -5421,6 +5421,26 @@
 
 
     // --- REMOTE FEATURE FLAGS FROM ADMIN DASHBOARD (masroufi_user_features) ---
+    let _activeFlagsUser = null;
+
+    function resetAllFeatureFlagsUI() {
+      const show = (el) => { if (el) el.classList.remove('hidden'); };
+      show(document.getElementById('wOpenGridLbl')?.closest('button'));
+      show(document.querySelector('#bottomNavBar [data-bnav="debts"]'));
+      show(document.getElementById('smDebtsTitle')?.closest('button'));
+      show(document.getElementById('smNotesTitle')?.closest('button'));
+      show(document.getElementById('supabaseCard'));
+      show(document.getElementById('exportCsvBtn'));
+      show(document.getElementById('sExportBtn'));
+      show(document.getElementById('smTipsTitle')?.closest('button'));
+      document.getElementById('vipHeaderBadge')?.classList.add('hidden');
+      const blockedOverlay = document.getElementById('accountBlockedOverlay');
+      if (blockedOverlay) {
+        blockedOverlay.classList.add('hidden');
+        blockedOverlay.classList.remove('flex');
+      }
+    }
+
     function applyUserFeatureFlags(flags) {
       if (!flags || typeof flags !== 'object') return;
       const setHidden = (el, hide) => { if (el) el.classList.toggle('hidden', !!hide); };
@@ -5433,6 +5453,31 @@
       setHidden(document.getElementById('exportCsvBtn'), flags.csv_export === false);
       setHidden(document.getElementById('sExportBtn'), flags.csv_export === false);
       setHidden(document.getElementById('smTipsTitle')?.closest('button'), flags.ai_tips === false);
+
+      // If user is currently on a disabled debts tab, bounce back safely
+      if (flags.debts === false) {
+        const debtsActive = document.querySelector('#bottomNavBar [data-bnav="debts"].active');
+        if (debtsActive && typeof switchBottomNav === 'function') switchBottomNav('detail');
+      }
+
+      // Blocked account overlay
+      const userEmail = (_activeFlagsUser?.email || (typeof sbUser !== 'undefined' && sbUser?.email) || '').toLowerCase();
+      const isAdminEmail = userEmail === 'aziziazizia120@gmail.com';
+      if (flags.blocked === true && !isAdminEmail) {
+        let ov = document.getElementById('accountBlockedOverlay');
+        if (!ov) {
+          ov = document.createElement('div');
+          ov.id = 'accountBlockedOverlay';
+          ov.className = 'fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-6 text-center';
+          ov.innerHTML = '<div class="app-surface border rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-3"><div class="text-3xl">⛔</div><div class="text-lg font-bold">هاد الحساب موقوف مؤقتاً</div><p class="text-xs app-muted">تواصل مع الأدمن يلا كنت كتظن هادشي خطأ.</p></div>';
+          document.body.appendChild(ov);
+        }
+        ov.classList.remove('hidden');
+        ov.classList.add('flex');
+      } else {
+        const ov = document.getElementById('accountBlockedOverlay');
+        if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); }
+      }
 
       // Subtle VIP badge next to header greeting
       const greet = document.getElementById('headerGreeting');
@@ -5452,34 +5497,58 @@
     }
 
     async function fetchAndApplyUserFeatures(user) {
-      if (!user) return;
+      const targetUser = user || _activeFlagsUser || (typeof sbUser !== 'undefined' ? sbUser : null);
+      if (!targetUser || !targetUser.id) return;
+      _activeFlagsUser = targetUser;
       const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
       if (!client) return;
       try {
-        const { data, error } = await client
+        let { data, error } = await client
           .from('masroufi_user_features')
           .select('features')
-          .eq('user_id', user.id)
+          .eq('user_id', targetUser.id)
           .maybeSingle();
+        if ((!data || !data.features) && !error && targetUser.email) {
+          const res2 = await client
+            .from('masroufi_user_features')
+            .select('features')
+            .eq('email', targetUser.email)
+            .maybeSingle();
+          if (!res2.error && res2.data && res2.data.features) data = res2.data;
+        }
         if (!error && data && data.features) {
-          try { localStorage.setItem('masroufi_user_flags_v1', JSON.stringify(data.features)); } catch (e) {}
+          try {
+            localStorage.setItem('masroufi_user_flags_v1_' + targetUser.id, JSON.stringify(data.features));
+          } catch (e) {}
           applyUserFeatureFlags(data.features);
         }
       } catch (e) {}
     }
 
-    // Apply cached feature flags instantly on load
-    try {
-      const cachedFlags = localStorage.getItem('masroufi_user_flags_v1');
-      if (cachedFlags) applyUserFeatureFlags(JSON.parse(cachedFlags));
-    } catch (e) {}
-
-    // Hook into updateSupabaseUI so flags refresh whenever auth user changes
+    // Hook into updateSupabaseUI so flags refresh whenever auth user changes (and reset on logout)
     const _origUpdateSupabaseUIForFlags = updateSupabaseUI;
     updateSupabaseUI = function(user) {
       _origUpdateSupabaseUIForFlags(user);
-      if (user) fetchAndApplyUserFeatures(user);
+      if (user) {
+        _activeFlagsUser = user;
+        try {
+          const perUser = localStorage.getItem('masroufi_user_flags_v1_' + user.id);
+          if (perUser) applyUserFeatureFlags(JSON.parse(perUser));
+        } catch (e) {}
+        fetchAndApplyUserFeatures(user);
+      } else {
+        _activeFlagsUser = null;
+        resetAllFeatureFlagsUI();
+      }
     };
+
+    // Live refresh of remote flags when returning to app or every 15s while visible
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') fetchAndApplyUserFeatures();
+    });
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine) fetchAndApplyUserFeatures();
+    }, 15000);
 
 
     // --- NATIVE PWA WRAPPER & REMOTE UPDATES ENGINE ---
@@ -5605,7 +5674,7 @@
 
 
     // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
-    const APP_BUILD_TAG = '2027-01-02-r1';
+    const APP_BUILD_TAG = '2027-01-02-r2';
 
     async function forceReloadLatestApp() {
       try {
