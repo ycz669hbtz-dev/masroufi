@@ -1245,6 +1245,17 @@
           <input id="restoreJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
         </div>
 
+        <div id="dailyReminderCard" class="app-surface border rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">🔔 تذكير يومي (20:00)</div>
+            <p class="text-[11px] app-muted">إشعار من مصروفي إلا ما قيدتي والو اليوم</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input id="remTimeInput" type="time" value="20:00" class="app-input border rounded-lg px-1.5 py-1 text-[11px] font-bold text-center w-[74px]" dir="ltr" />
+            <input id="remEnabledChk" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+          </div>
+        </div>
+
         <div class="app-surface border rounded-2xl p-4 shadow-sm space-y-3">
           <div id="sDataTitle" class="text-sm font-bold">البيانات والحساب</div>
           <div class="grid grid-cols-2 gap-2.5">
@@ -5974,7 +5985,7 @@
 
 
     // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
-    const APP_BUILD_TAG = '2027-01-02-r11';
+    const APP_BUILD_TAG = '2027-01-02-r13';
 
     async function forceReloadLatestApp() {
       try {
@@ -6121,6 +6132,149 @@
           setTimeout(() => { refreshing = false; }, 1500);
         }
       }, { passive: true });
+    })();
+
+    // --- DAILY REMINDER NOTIFICATIONS ENGINE (DEFAULT 20:00 / 8:00 PM) ---
+    const REM_KEY = 'masroufi_reminder_prefs_v1';
+    const LAST_LOG_DATE_KEY = 'masroufi_last_log_date_v1';
+    const LAST_NOTIF_DATE_KEY = 'masroufi_last_notif_date_v1';
+
+    function getTodayDateStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadReminderPrefs() {
+      try {
+        const raw = localStorage.getItem(REM_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { enabled: !!parsed.enabled, time: parsed.time || '20:00' };
+        }
+      } catch (e) {}
+      return { enabled: true, time: '20:00' };
+    }
+
+    function saveReminderPrefs(rp) {
+      try { localStorage.setItem(REM_KEY, JSON.stringify(rp)); } catch (e) {}
+    }
+
+    // Track last day user logged any change in store
+    const _origSaveStoreForReminder = typeof saveStore === 'function' ? saveStore : null;
+    if (_origSaveStoreForReminder) {
+      saveStore = function() {
+        try { localStorage.setItem(LAST_LOG_DATE_KEY, getTodayDateStr()); } catch (e) {}
+        return _origSaveStoreForReminder.apply(this, arguments);
+      };
+    }
+
+    function fireDailyReminder(isTest = false) {
+      const title = 'مصروفي — ما قيدتي والو اليوم!';
+      const body = isTest
+        ? 'الإشعارات خدامة مزيان ✓ غادي نفكّروك يومياً مع الوقت اللي اختاريتي.'
+        : 'دوز نهار كامل وما سجلت حتى مصروف، واش نسيتي شي حاجة؟';
+      const iconEl = document.querySelector('link[rel="apple-touch-icon"]');
+      const icon = iconEl ? iconEl.href : undefined;
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body, icon, tag: 'masroufi-daily-reminder' });
+          return true;
+        } catch (e) {}
+      }
+      showToast(isTest ? '🔔 خاصك توافق على إذن الإشعارات باش توصل خارج التطبيق' : '🔔 ما قيدتي والو اليوم — واش نسيتي شي مصروف؟');
+      return false;
+    }
+
+    function checkDailyReminderNow() {
+      const rp = loadReminderPrefs();
+      if (!rp.enabled) return;
+      const today = getTodayDateStr();
+      const lastLog = (() => { try { return localStorage.getItem(LAST_LOG_DATE_KEY) || ''; } catch (e) { return ''; } })();
+      const lastNotif = (() => { try { return localStorage.getItem(LAST_NOTIF_DATE_KEY) || ''; } catch (e) { return ''; } })();
+      if (lastLog === today || lastNotif === today) return;
+
+      const [hh, mm] = String(rp.time || '20:00').split(':').map(n => parseInt(n, 10) || 0);
+      const now = new Date();
+      if (now.getHours() > hh || (now.getHours() === hh && now.getMinutes() >= mm)) {
+        try { localStorage.setItem(LAST_NOTIF_DATE_KEY, today); } catch (e) {}
+        fireDailyReminder(false);
+      }
+    }
+
+    (function initDailyReminderUI() {
+      const chk = document.getElementById('remEnabledChk');
+      const timeInp = document.getElementById('remTimeInput');
+      const testBtn = document.getElementById('remTestBtn');
+      const statusEl = document.getElementById('remStatusText');
+      const rp = loadReminderPrefs();
+
+      const updateStatus = () => {
+        if (!statusEl) return;
+        if (!('Notification' in window)) {
+          statusEl.textContent = 'المتصفح الحالي كيدعم غير التنبيه داخل التطبيق (زيد التطبيق للشاشة الرئيسية باش تفعل الإشعارات).';
+        } else if (Notification.permission === 'granted') {
+          statusEl.textContent = `الإشعارات مفعّلة ✓ غادي يفكّرك يومياً مع ${rp.time} إلا ما قيدتي والو.`;
+        } else if (Notification.permission === 'denied') {
+          statusEl.textContent = 'إذن الإشعارات مسدود — افتحو من إعدادات الهاتف باش يوصلك التنبيه.';
+        } else {
+          statusEl.textContent = `ضغط على «جرّب إشعار» باش توافق على الإذن (الافتراضي ${rp.time}).`;
+        }
+      };
+
+      if (chk) {
+        chk.checked = rp.enabled;
+        chk.addEventListener('change', async () => {
+          rp.enabled = chk.checked;
+          if (rp.enabled && 'Notification' in window && Notification.permission === 'default') {
+            try { await Notification.requestPermission(); } catch (e) {}
+          }
+          saveReminderPrefs(rp);
+          updateStatus();
+          showToast(rp.enabled ? 'تفعل التذكير اليومي ✓' : 'توقف التذكير اليومي');
+        });
+      }
+
+      if (timeInp) {
+        timeInp.value = rp.time;
+        timeInp.addEventListener('change', () => {
+          rp.time = timeInp.value || '20:00';
+          saveReminderPrefs(rp);
+          updateStatus();
+          showToast(`تبدّل وقت التذكير لـ ${rp.time}`);
+        });
+      }
+
+      if (testBtn) {
+        testBtn.addEventListener('click', async () => {
+          if ('Notification' in window && Notification.permission === 'default') {
+            try { await Notification.requestPermission(); } catch (e) {}
+          }
+          updateStatus();
+          fireDailyReminder(true);
+        });
+      }
+
+      // Request notification permission automatically once on first interaction inside app
+      const askOnceKey = 'masroufi_notif_asked_v1';
+      const tryAskOnce = async () => {
+        try {
+          if (localStorage.getItem(askOnceKey) === '1') return;
+          if (!('Notification' in window) || Notification.permission !== 'default') return;
+          const appEl = document.getElementById('appContainer');
+          if (!appEl || appEl.classList.contains('hidden')) return;
+          localStorage.setItem(askOnceKey, '1');
+          await Notification.requestPermission();
+        } catch (e) {}
+      };
+      document.addEventListener('click', tryAskOnce, { passive: true });
+
+      updateStatus();
+      setTimeout(checkDailyReminderNow, 2500);
+      setInterval(checkDailyReminderNow, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkDailyReminderNow();
+      });
     })();
 
     // Apply immediately on page load if user saved FR or AR
