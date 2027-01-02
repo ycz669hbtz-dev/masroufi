@@ -615,10 +615,18 @@
         <p id="authSubtitle" class="text-xs sm:text-sm app-muted mt-1">كل واحد عندو حسابو الخاص بمصاريفو المحفوظة</p>
       </div>
 
-      <!-- One-time mode label (Signup first time only, Login forever after) -->
-      <div class="text-center mb-4">
+      <!-- Clear segmented tabs: Existing account login vs New account signup -->
+      <div id="authModeTabs" class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl app-surface-2 border mb-4" style="border-color: var(--border)">
+        <button id="tabLoginBtn" type="button" class="py-2 px-3 rounded-xl text-xs font-bold transition accent-btn shadow-sm">
+          عندي حساب (دخول)
+        </button>
+        <button id="tabSignupBtn" type="button" class="py-2 px-3 rounded-xl text-xs font-bold transition app-muted hover:opacity-90">
+          حساب جديد
+        </button>
+      </div>
+      <div class="text-center mb-3 hidden" id="authModeBadgeWrap">
         <span id="authModeBadge" class="inline-flex px-3.5 py-1 rounded-full text-xs font-bold accent-badge border">
-          إنشاء حساب جديد
+          تسجيل الدخول
         </span>
       </div>
 
@@ -812,6 +820,9 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="headerRefreshBtn" type="button" title="تحديث البيانات والتطبيق" aria-label="تحديث البيانات والتطبيق" class="app-surface border w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm hover:opacity-80 active:scale-[0.95] transition">
+            <svg id="headerRefreshIcon" class="w-4 h-4 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
           <button id="openSettingsBtn" type="button" title="الإعدادات والشرح" aria-label="فتح قائمة الإعدادات" class="app-surface border w-10 h-10 rounded-2xl flex items-center justify-center text-xl font-bold leading-none shadow-sm hover:opacity-80 active:scale-[0.95] transition">
             ⋮
           </button>
@@ -2181,11 +2192,21 @@
     // --- AUTH (FIRST-TIME SIGNUP ONLY, THEN DIRECT LOGIN) ---
     function switchAuthTab(mode) {
       const badge = document.getElementById('authModeBadge');
+      const badgeWrap = document.getElementById('authModeBadgeWrap');
+      const tabsWrap = document.getElementById('authModeTabs');
+      const tabLoginBtn = document.getElementById('tabLoginBtn');
+      const tabSignupBtn = document.getElementById('tabSignupBtn');
       const loginForm = document.getElementById('loginForm');
       const signupForm = document.getElementById('signupForm');
       const forgotForm = document.getElementById('forgotForm');
       const recoveryForm = document.getElementById('recoveryForm');
       const subtitle = document.getElementById('authSubtitle');
+      const setTabActive = (btn, active) => {
+        if (!btn) return;
+        btn.classList.toggle('accent-btn', !!active);
+        btn.classList.toggle('shadow-sm', !!active);
+        btn.classList.toggle('app-muted', !active);
+      };
       document.getElementById('loginError').classList.add('hidden');
       document.getElementById('signupError').classList.add('hidden');
       document.getElementById('forgotError').classList.add('hidden');
@@ -2198,10 +2219,16 @@
       recoveryForm?.classList.add('hidden');
 
       if (mode === 'signup') {
+        tabsWrap?.classList.remove('hidden');
+        badgeWrap?.classList.add('hidden');
+        setTabActive(tabLoginBtn, false);
+        setTabActive(tabSignupBtn, true);
         badge.textContent = 'إنشاء حسابك الأول';
         subtitle.textContent = 'مرحباً بك! أنشئ حسابك بـ Gmail ديالك باش تبدا';
         signupForm.classList.remove('hidden');
       } else if (mode === 'forgot') {
+        tabsWrap?.classList.add('hidden');
+        badgeWrap?.classList.remove('hidden');
         badge.textContent = 'استرجاع الكود عبر Gmail';
         subtitle.textContent = 'غادي نصيفطو لك رابط تغيير الكود فالإيميل ديالك';
         forgotForm.classList.remove('hidden');
@@ -2217,10 +2244,16 @@
           }
         }
       } else if (mode === 'recovery') {
+        tabsWrap?.classList.add('hidden');
+        badgeWrap?.classList.remove('hidden');
         badge.textContent = 'تغيير الكود السري';
         subtitle.textContent = 'ختار كود سري جديد لحسابك';
         recoveryForm?.classList.remove('hidden');
       } else {
+        tabsWrap?.classList.remove('hidden');
+        badgeWrap?.classList.add('hidden');
+        setTabActive(tabLoginBtn, true);
+        setTabActive(tabSignupBtn, false);
         badge.textContent = 'تسجيل الدخول';
         subtitle.textContent = 'دخل الـ Gmail والكود السري باش تفتح حسابك';
         loginForm.classList.remove('hidden');
@@ -2245,11 +2278,12 @@
 
       const accounts = loadAccounts();
       const countEl = document.getElementById('accountsCountText');
-      if (accounts.length === 0) {
-        countEl.textContent = 'هاد الخطوة كتبان غير المرة اللولة فقط';
-        switchAuthTab('signup');
+      const lastSavedEmail = loadLastUsername();
+      if (accounts.length === 0 && !lastSavedEmail) {
+        countEl.textContent = 'يلا كنت جديد اختار «حساب جديد» الفوق';
+        switchAuthTab('login');
       } else {
-        countEl.textContent = 'حسابك محمي ومعلوماتك محفوظة على جهازك';
+        countEl.textContent = 'حسابك محمي ومعلوماتك محفوظة — دخل بـ Gmail ديالك';
         switchAuthTab('login');
       }
     }
@@ -2966,9 +3000,55 @@
       const accounts = loadAccounts();
       const usernameKey = normalizeUsername(name);
       if (accounts.some(acc => acc.usernameKey === usernameKey || (acc.email && acc.email.toLowerCase() === email))) {
-        errEl.textContent = 'هاد الحساب أو الإيميل مستعمل من قبل — دخل من شاشة تسجيل الدخول.';
+        errEl.textContent = 'هاد الحساب أو الإيميل مستعمل من قبل — بدّل لـ «عندي حساب (دخول)».';
         errEl.classList.remove('hidden');
         return;
+      }
+
+      // Check Supabase FIRST so existing Gmail users never accidentally create a blank duplicate account
+      const sbClientPre = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+      if (sbClientPre) {
+        try {
+          const { data: suData, error: suErr } = await sbClientPre.auth.signUp({ email, password: pin });
+          const alreadyExists = suErr && /already registered|already exists/i.test(suErr.message || '');
+          const emptyIdentities = suData && suData.user && Array.isArray(suData.user.identities) && suData.user.identities.length === 0;
+          if (alreadyExists || emptyIdentities) {
+            errEl.textContent = 'هاد الـ Gmail مسجّل من قبل! حولناك لـ «عندي حساب (دخول)».';
+            errEl.classList.remove('hidden');
+            const loginNameInp = document.getElementById('loginNameInput');
+            if (loginNameInp) loginNameInp.value = email;
+            setTimeout(() => switchAuthTab('login'), 900);
+            return;
+          }
+          if (suData && suData.session && suData.user) {
+            errEl.classList.add('hidden');
+            const newAcc = {
+              id: makeId('u'), name, email, usernameKey, pinHash: hashPin(pin), createdAt: Date.now()
+            };
+            accounts.push(newAcc);
+            saveAccounts(accounts);
+            saveLastUsername(email);
+            saveSession(newAcc.id);
+            if (typeof updateSupabaseUI === 'function') updateSupabaseUI(suData.user);
+            unlockAccount(newAcc, true);
+            if (typeof pushToSupabase === 'function') await pushToSupabase(true);
+            showToast(`تنشأ حسابك وتربط بـ Gmail بنجاح يا ${name}`);
+            return;
+          }
+          if (suData && suData.user) {
+            errEl.classList.add('hidden');
+            const newAcc = {
+              id: makeId('u'), name, email, usernameKey, pinHash: hashPin(pin), createdAt: Date.now()
+            };
+            accounts.push(newAcc);
+            saveAccounts(accounts);
+            saveLastUsername(email);
+            saveSession(newAcc.id);
+            unlockAccount(newAcc, true);
+            showToast('تنشأ حسابك — تحقق من Gmail ديالك لتأكيد الإيميل');
+            return;
+          }
+        } catch (err) {}
       }
 
       errEl.classList.add('hidden');
@@ -3087,6 +3167,8 @@
     });
 
     // --- FORGOT CODE (GMAIL RECOVERY LINK VIA SUPABASE) ---
+    document.getElementById('tabLoginBtn')?.addEventListener('click', () => switchAuthTab('login'));
+    document.getElementById('tabSignupBtn')?.addEventListener('click', () => switchAuthTab('signup'));
     document.getElementById('openForgotBtn').addEventListener('click', () => switchAuthTab('forgot'));
     document.getElementById('backFromForgotBtn').addEventListener('click', () => switchAuthTab('login'));
 
@@ -5080,7 +5162,39 @@
         });
         const { data } = await client.auth.getSession();
         if (data && data.session && data.session.user) {
-          updateSupabaseUI(data.session.user);
+          const u = data.session.user;
+          updateSupabaseUI(u);
+          // Auto-restore old account & pull cloud data if app is still locked on authScreen
+          if (!currentAccount && u.email) {
+            const emailLower = u.email.toLowerCase();
+            if (typeof pullFromSupabase === 'function') {
+              await pullFromSupabase(true);
+            }
+            const freshAccounts = loadAccounts();
+            let acc = freshAccounts.find(a => a.email && a.email.toLowerCase() === emailLower);
+            if (!acc && freshAccounts.length === 1 && !freshAccounts[0].email) {
+              acc = freshAccounts[0];
+              acc.email = emailLower;
+              saveAccounts(freshAccounts);
+            }
+            if (!acc) {
+              const fallbackName = emailLower.split('@')[0];
+              acc = {
+                id: makeId('u'),
+                name: fallbackName,
+                email: emailLower,
+                usernameKey: normalizeUsername(fallbackName),
+                pinHash: '',
+                createdAt: Date.now()
+              };
+              freshAccounts.push(acc);
+              saveAccounts(freshAccounts);
+            }
+            saveLastUsername(emailLower);
+            saveSession(acc.id);
+            unlockAccount(acc, false);
+            showToast(`رجعت لحسابك ${acc.name} من السحابة ✓`);
+          }
         }
       } catch (e) {}
     })();
@@ -5674,7 +5788,7 @@
 
 
     // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
-    const APP_BUILD_TAG = '2027-01-02-r2';
+    const APP_BUILD_TAG = '2027-01-02-r4';
 
     async function forceReloadLatestApp() {
       try {
@@ -5733,6 +5847,38 @@
     document.getElementById('forceUpdateBtn')?.addEventListener('click', () => {
       showToast('كنقلب على آخر تحديث...');
       forceReloadLatestApp();
+    });
+
+    document.getElementById('headerRefreshBtn')?.addEventListener('click', async () => {
+      const icon = document.getElementById('headerRefreshIcon');
+      if (icon) icon.style.transform = 'rotate(360deg)';
+      showToast('كنحدّث البيانات والميزات...');
+      try {
+        if (typeof pullFromSupabase === 'function' && typeof sbUser !== 'undefined' && sbUser) {
+          await pullFromSupabase(true);
+        }
+        if (typeof fetchAndApplyUserFeatures === 'function') {
+          await fetchAndApplyUserFeatures();
+        }
+        // Check GitHub for newer app build and reload automatically if found
+        if (navigator.onLine && (location.protocol === 'https:' || location.protocol === 'http:')) {
+          const res = await fetch(window.location.pathname + '?_chk=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            const txt = await res.text();
+            const m = txt.match(/const APP_BUILD_TAG\s*=\s*'([^']+)'/);
+            if (m && m[1] && m[1] !== APP_BUILD_TAG) {
+              showToast('لقينا تحديث جديد — كنفتحو دابا...');
+              setTimeout(() => forceReloadLatestApp(), 400);
+              return;
+            }
+          }
+        }
+        showToast('التطبيق والبيانات محدّثين لآخر نسخة ✓');
+      } catch (e) {
+        showToast('تعذر الاتصال — عاود جرب بعد لحظة');
+      } finally {
+        setTimeout(() => { if (icon) icon.style.transform = ''; }, 550);
+      }
     });
 
     // Apply immediately on page load if user saved FR or AR
