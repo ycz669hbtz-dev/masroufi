@@ -820,9 +820,6 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="headerRefreshBtn" type="button" title="تحديث البيانات والتطبيق" aria-label="تحديث البيانات والتطبيق" class="app-surface border w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm hover:opacity-80 active:scale-[0.95] transition">
-            <svg id="headerRefreshIcon" class="w-4 h-4 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-          </button>
           <button id="openSettingsBtn" type="button" title="الإعدادات والشرح" aria-label="فتح قائمة الإعدادات" class="app-surface border w-10 h-10 rounded-2xl flex items-center justify-center text-xl font-bold leading-none shadow-sm hover:opacity-80 active:scale-[0.95] transition">
             ⋮
           </button>
@@ -4303,12 +4300,40 @@
       exportCSV();
     });
 
-    document.getElementById('sLogoutBtn').addEventListener('click', () => {
+    document.getElementById('sLogoutBtn').addEventListener('click', async () => {
       currentSettingsSub = null;
       closeSettingsModal();
+      showToast('كنسدّو الحساب بأمان...');
+      try {
+        const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+        // 1) Save latest changes of the outgoing user to Supabase first (if online)
+        if (client && typeof sbUser !== 'undefined' && sbUser && navigator.onLine) {
+          try { if (typeof pushToSupabase === 'function') await pushToSupabase(true); } catch (e) {}
+        }
+        // 2) Properly terminate Supabase auth session so a 2nd user can log in/sign up cleanly
+        if (client) {
+          try { await client.auth.signOut(); } catch (e) {}
+        }
+      } catch (e) {}
+      // 3) Clear active session, stale Supabase auth tokens & cached flags without destroying offline local backups
+      try {
+        Object.keys(localStorage).forEach(k => {
+          if ((k.startsWith('sb-') && k.endsWith('-auth-token')) || k === 'masroufi_user_flags_v1' || k === 'masroufi_admin_config_v1') {
+            localStorage.removeItem(k);
+          }
+        });
+        sessionStorage.clear();
+      } catch (e) {}
       clearSession();
+      if (typeof updateSupabaseUI === 'function') updateSupabaseUI(null);
+      if (typeof resetAllFeatureFlagsUI === 'function') resetAllFeatureFlagsUI();
       showAuthScreen();
-      showToast('خرجتي من حسابك 🔒');
+      // Blank inputs so the next person starts with a fresh login/signup screen
+      ['loginNameInput', 'loginPinInput', 'signupNameInput', 'signupEmailInput', 'signupPinInput', 'signupPinConfirmInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      showToast('خرجتي من الحساب بأمان 🔒 تقدر تدخل بحساب آخر دابا');
     });
 
     document.querySelectorAll('.lang-opt').forEach(btn => {
@@ -5141,7 +5166,16 @@
     document.getElementById('sbPullBtn')?.addEventListener('click', () => pullFromSupabase(false));
     document.getElementById('sbLogoutBtn')?.addEventListener('click', async () => {
       const client = initSupabaseClient();
-      if (client) await client.auth.signOut();
+      if (client) {
+        try { await client.auth.signOut(); } catch (e) {}
+      }
+      try {
+        Object.keys(localStorage).forEach(k => {
+          if ((k.startsWith('sb-') && k.endsWith('-auth-token')) || k === 'masroufi_user_flags_v1') {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch (e) {}
       updateSupabaseUI(null);
       showToast('خرجتي من المزامنة السحابية (البيانات المحلية باقية)');
     });
@@ -5788,7 +5822,7 @@
 
 
     // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
-    const APP_BUILD_TAG = '2027-01-02-r4';
+    const APP_BUILD_TAG = '2027-01-02-r6';
 
     async function forceReloadLatestApp() {
       try {
@@ -5849,10 +5883,9 @@
       forceReloadLatestApp();
     });
 
-    document.getElementById('headerRefreshBtn')?.addEventListener('click', async () => {
-      const icon = document.getElementById('headerRefreshIcon');
-      if (icon) icon.style.transform = 'rotate(360deg)';
-      showToast('كنحدّث البيانات والميزات...');
+    // --- DOUBLE PULL-TO-REFRESH GESTURE (pull down twice at very top of screen) ---
+    async function runFullRefreshAndUpdate() {
+      showToast('كنحدّث البيانات والتطبيق... ↻');
       try {
         if (typeof pullFromSupabase === 'function' && typeof sbUser !== 'undefined' && sbUser) {
           await pullFromSupabase(true);
@@ -5860,7 +5893,6 @@
         if (typeof fetchAndApplyUserFeatures === 'function') {
           await fetchAndApplyUserFeatures();
         }
-        // Check GitHub for newer app build and reload automatically if found
         if (navigator.onLine && (location.protocol === 'https:' || location.protocol === 'http:')) {
           const res = await fetch(window.location.pathname + '?_chk=' + Date.now(), { cache: 'no-store' });
           if (res.ok) {
@@ -5868,7 +5900,7 @@
             const m = txt.match(/const APP_BUILD_TAG\s*=\s*'([^']+)'/);
             if (m && m[1] && m[1] !== APP_BUILD_TAG) {
               showToast('لقينا تحديث جديد — كنفتحو دابا...');
-              setTimeout(() => forceReloadLatestApp(), 400);
+              setTimeout(() => forceReloadLatestApp(), 350);
               return;
             }
           }
@@ -5876,10 +5908,49 @@
         showToast('التطبيق والبيانات محدّثين لآخر نسخة ✓');
       } catch (e) {
         showToast('تعذر الاتصال — عاود جرب بعد لحظة');
-      } finally {
-        setTimeout(() => { if (icon) icon.style.transform = ''; }, 550);
       }
-    });
+    }
+
+    (function setupDoublePullToRefresh() {
+      let startY = 0;
+      let startAtTop = false;
+      let pullCount = 0;
+      let lastPullAt = 0;
+      let refreshing = false;
+
+      window.addEventListener('touchstart', (e) => {
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        startAtTop = y <= 2;
+        startY = startAtTop && e.touches && e.touches[0] ? e.touches[0].clientY : 0;
+      }, { passive: true });
+
+      window.addEventListener('touchend', async (e) => {
+        if (!startAtTop || !startY || refreshing) return;
+        const endY = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0;
+        const delta = endY - startY;
+        startY = 0;
+        startAtTop = false;
+
+        if (delta > 85) {
+          const now = Date.now();
+          if (now - lastPullAt < 2500) {
+            pullCount += 1;
+          } else {
+            pullCount = 1;
+          }
+          lastPullAt = now;
+
+          if (pullCount === 1) {
+            showToast('سحب الشاشة مرة ثانية للتحديث ↻');
+          } else if (pullCount >= 2) {
+            pullCount = 0;
+            refreshing = true;
+            await runFullRefreshAndUpdate();
+            setTimeout(() => { refreshing = false; }, 1200);
+          }
+        }
+      }, { passive: true });
+    })();
 
     // Apply immediately on page load if user saved FR or AR
     setTimeout(() => {
