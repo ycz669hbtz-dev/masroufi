@@ -5822,7 +5822,7 @@
 
 
     // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
-    const APP_BUILD_TAG = '2027-01-02-r6';
+    const APP_BUILD_TAG = '2027-01-02-r7';
 
     async function forceReloadLatestApp() {
       try {
@@ -5844,7 +5844,7 @@
       if (!navigator.onLine) return;
       if (window.location.protocol !== 'https:' && window.location.protocol !== 'http:') return;
       try {
-        const res = await fetch(window.location.pathname + '?_chk=' + Date.now(), { cache: 'no-store' });
+        const res = await fetch('index.html?_chk=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache, no-store', 'Pragma': 'no-cache' } });
         if (!res.ok) return;
         const html = await res.text();
         const m = html.match(/const APP_BUILD_TAG\s*=\s*'([^']+)'/);
@@ -5894,7 +5894,7 @@
           await fetchAndApplyUserFeatures();
         }
         if (navigator.onLine && (location.protocol === 'https:' || location.protocol === 'http:')) {
-          const res = await fetch(window.location.pathname + '?_chk=' + Date.now(), { cache: 'no-store' });
+          const res = await fetch('index.html?_chk=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache, no-store', 'Pragma': 'no-cache' } });
           if (res.ok) {
             const txt = await res.text();
             const m = txt.match(/const APP_BUILD_TAG\s*=\s*'([^']+)'/);
