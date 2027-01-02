@@ -5822,7 +5822,7 @@
 
 
     // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
-    const APP_BUILD_TAG = '2027-01-02-r7';
+    const APP_BUILD_TAG = '2027-01-02-r8';
 
     async function forceReloadLatestApp() {
       try {
@@ -5913,41 +5913,60 @@
 
     (function setupDoublePullToRefresh() {
       let startY = 0;
+      let startX = 0;
       let startAtTop = false;
       let pullCount = 0;
       let lastPullAt = 0;
       let refreshing = false;
 
+      function isInsideModalOrForm(target) {
+        if (!target || !target.closest) return false;
+        if (target.closest('input, textarea, select, [role="dialog"], .fixed.inset-0')) return true;
+        return false;
+      }
+
       window.addEventListener('touchstart', (e) => {
         const y = window.scrollY || document.documentElement.scrollTop || 0;
-        startAtTop = y <= 2;
-        startY = startAtTop && e.touches && e.touches[0] ? e.touches[0].clientY : 0;
+        const blocked = isInsideModalOrForm(e.target);
+        startAtTop = (y <= 0) && !blocked && e.touches && e.touches.length === 1;
+        if (startAtTop) {
+          startY = e.touches[0].clientY;
+          startX = e.touches[0].clientX;
+        } else {
+          startY = 0;
+          startX = 0;
+        }
       }, { passive: true });
 
       window.addEventListener('touchend', async (e) => {
         if (!startAtTop || !startY || refreshing) return;
-        const endY = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0;
-        const delta = endY - startY;
+        const endTouch = e.changedTouches && e.changedTouches[0];
+        if (!endTouch) return;
+        const endAtTop = (window.scrollY || document.documentElement.scrollTop || 0) <= 0;
+        const deltaY = endTouch.clientY - startY;
+        const deltaX = Math.abs(endTouch.clientX - startX);
         startY = 0;
+        startX = 0;
         startAtTop = false;
 
-        if (delta > 85) {
-          const now = Date.now();
-          if (now - lastPullAt < 2500) {
-            pullCount += 1;
-          } else {
-            pullCount = 1;
-          }
-          lastPullAt = now;
+        // Require a real, deliberate straight-down pull (>150px) while strictly at top of screen
+        if (!endAtTop || deltaY < 150 || deltaY < deltaX * 2.5) return;
 
-          if (pullCount === 1) {
-            showToast('سحب الشاشة مرة ثانية للتحديث ↻');
-          } else if (pullCount >= 2) {
-            pullCount = 0;
-            refreshing = true;
-            await runFullRefreshAndUpdate();
-            setTimeout(() => { refreshing = false; }, 1200);
-          }
+        const now = Date.now();
+        if (now - lastPullAt < 1800) {
+          pullCount += 1;
+        } else {
+          pullCount = 1;
+        }
+        lastPullAt = now;
+
+        if (pullCount === 1) {
+          showToast('اسحب مزيان مرة ثانية للتحديث ↻');
+        } else if (pullCount >= 2) {
+          pullCount = 0;
+          refreshing = true;
+          await runFullRefreshAndUpdate();
+          setTimeout(() => { refreshing = false; }, 1500);
         }
       }, { passive: true });
     })();
