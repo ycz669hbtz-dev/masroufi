@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>مصروفي</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="apple-mobile-web-app-title" content="مصروفي" />
   <meta name="application-name" content="مصروفي" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1240,7 +1243,10 @@
           <div id="sDataTitle" class="text-sm font-bold">البيانات والحساب</div>
           <div class="grid grid-cols-2 gap-2.5">
             <button id="sExportBtn" type="button" class="app-surface-2 border py-3 px-3 rounded-xl text-xs font-bold hover:opacity-85 transition">تحميل CSV</button>
-            <button id="sLogoutBtn" type="button" class="app-surface-2 border border-rose-300/70 text-rose-500 py-3 px-3 rounded-xl text-xs font-bold hover:bg-rose-500/10 transition">خروج</button>
+            <button id="forceUpdateBtn" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold app-surface-2 border hover:opacity-85 transition mb-2">
+          تحديث التطبيق لآخر نسخة الآن
+        </button>
+        <button id="sLogoutBtn" type="button" class="app-surface-2 border border-rose-300/70 text-rose-500 py-3 px-3 rounded-xl text-xs font-bold hover:bg-rose-500/10 transition">خروج</button>
           </div>
           <button id="deleteAccountBtn" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border border-rose-400/50 text-rose-600 dark:text-rose-400 bg-rose-500/5 hover:bg-rose-500/10 transition">
             حذف الحساب بالكامل
@@ -5596,6 +5602,69 @@
         }
       };
     }
+
+
+    // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
+    const APP_BUILD_TAG = '2027-01-02-r1';
+
+    async function forceReloadLatestApp() {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+      } catch (e) {}
+      const url = new URL(window.location.href);
+      url.searchParams.set('_u', Date.now());
+      window.location.replace(url.toString());
+    }
+
+    async function checkServerForNewBuild() {
+      if (!navigator.onLine) return;
+      if (window.location.protocol !== 'https:' && window.location.protocol !== 'http:') return;
+      try {
+        const res = await fetch(window.location.pathname + '?_chk=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const html = await res.text();
+        const m = html.match(/const APP_BUILD_TAG\s*=\s*'([^']+)'/);
+        if (m && m[1] && m[1] !== APP_BUILD_TAG) {
+          const lastAuto = sessionStorage.getItem('masroufi_auto_reloaded_tag');
+          if (lastAuto !== m[1]) {
+            sessionStorage.setItem('masroufi_auto_reloaded_tag', m[1]);
+            forceReloadLatestApp();
+          }
+        }
+      } catch (e) {}
+    }
+
+    // Check automatically when opening the Home Screen app or returning to it
+    window.addEventListener('load', () => {
+      setTimeout(checkServerForNewBuild, 1500);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkServerForNewBuild();
+    });
+
+    // Clean URL param after auto-update so the bar stays neat
+    (function cleanUpdateParam() {
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('_u') || u.searchParams.has('v')) {
+          u.searchParams.delete('_u');
+          u.searchParams.delete('v');
+          window.history.replaceState({}, document.title, u.toString());
+        }
+      } catch (e) {}
+    })();
+
+    document.getElementById('forceUpdateBtn')?.addEventListener('click', () => {
+      showToast('كنقلب على آخر تحديث...');
+      forceReloadLatestApp();
+    });
 
     // Apply immediately on page load if user saved FR or AR
     setTimeout(() => {
