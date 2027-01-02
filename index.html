@@ -5985,7 +5985,7 @@
 
 
     // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
-    const APP_BUILD_TAG = '2027-01-02-r13';
+    const APP_BUILD_TAG = '2027-01-02-r14';
 
     async function forceReloadLatestApp() {
       try {
@@ -6227,7 +6227,8 @@
         chk.addEventListener('change', async () => {
           rp.enabled = chk.checked;
           if (rp.enabled && 'Notification' in window && Notification.permission === 'default') {
-            try { await Notification.requestPermission(); } catch (e) {}
+            try { const perm = await Notification.requestPermission();
+          if (perm === 'granted' && typeof registerMasroufiPushSubscription === 'function') registerMasroufiPushSubscription(); } catch (e) {}
           }
           saveReminderPrefs(rp);
           updateStatus();
@@ -6276,6 +6277,55 @@
         if (document.visibilityState === 'visible') checkDailyReminderNow();
       });
     })();
+
+
+    // --- WEB PUSH SUBSCRIPTION (SAVES TO SUPABASE public.push_subscriptions) ---
+    const VAPID_PUBLIC_KEY = 'BLB4DLypKF_xtP2dqHkmjYgD5cFYb1Xn2CGCl4jSd0tqNj_m66Fi4LfrLiXv_lbLdmpNE-C2QqhH5pmhMCYnz0M';
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+      return outputArray;
+    }
+
+    async function registerMasroufiPushSubscription() {
+      try {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+        if (Notification.permission !== 'granted') return;
+        const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+        if (!client) return;
+        const { data: sessData } = await client.auth.getSession();
+        const user = sessData && sessData.session ? sessData.session.user : null;
+        if (!user) return;
+
+        const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          });
+        }
+        const subJson = sub.toJSON();
+        if (!subJson || !subJson.endpoint || !subJson.keys) return;
+        await client.from('push_subscriptions').upsert({
+          user_id: user.id,
+          endpoint: subJson.endpoint,
+          p256dh: subJson.keys.p256dh || '',
+          auth: subJson.keys.auth || ''
+        }, { onConflict: 'endpoint' });
+      } catch (e) {}
+    }
+
+    // Also try registering push whenever notification permission is granted or user logs in
+    setTimeout(registerMasroufiPushSubscription, 3500);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') registerMasroufiPushSubscription();
+    });
 
     // Apply immediately on page load if user saved FR or AR
     setTimeout(() => {
