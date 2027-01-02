@@ -3258,7 +3258,7 @@
       updateMonthSummaryUI();
     });
 
-    document.getElementById('addFoodSlotBtn').addEventListener('click', () => {
+    document.getElementById('addFoodSlotBtn').addEventListener('click', () => { setTimeout(() => { if (typeof applyFullAppTextI18n === 'function' && getCurrentLang() !== 'darija') applyFullAppTextI18n(getCurrentLang()); }, 30);
       if (!activeMonth) return;
       const data = getMonthData(selectedYear, activeMonth, true);
       data.foodItems.push({ id: makeId('slot'), label: '', amount: '', checked: false, date: activeFoodDate });
@@ -3485,6 +3485,9 @@
 
       const ex = EXTRA_I18N[langKey] || EXTRA_I18N.darija;
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.textContent = val; };
+      setTxt('smGeneralDesc', ex.smGeneralDesc);
+      setTxt('smLangDesc', ex.smLangDesc);
+      setTxt('smGuideDesc', ex.smGuideDesc);
       setTxt('smWalletTitle', ex.smWalletTitle);
       setTxt('smWalletDesc', ex.smWalletDesc);
       setTxt('smDebtsTitle', ex.smDebtsTitle);
@@ -3578,7 +3581,7 @@
         smAboutTitle: 'حول التطبيق والخصوصية',
         smAboutDesc: 'فين كتحفظ بياناتك ومعلومات التطبيق',
         sSecurityTitle: 'الأمان والكود السري',
-        sSecurityBtn: 'تبديل الكود السري أو سؤال الأمان',
+        sSecurityBtn: 'تبديل الكود السري أو Gmail',
         sBackupTitle: 'النسخة الاحتياطية (باش ما يضيع والو)',
         sBackupSave: 'حفظ نسخة',
         sBackupRestore: 'استرجاع نسخة',
@@ -3642,7 +3645,7 @@
         smAboutTitle: 'حول التطبيق والخصوصية',
         smAboutDesc: 'مكان حفظ بياناتك ومعلومات التطبيق',
         sSecurityTitle: 'الأمان والرمز السري',
-        sSecurityBtn: 'تغيير الرمز السري أو سؤال الأمان',
+        sSecurityBtn: 'تغيير الرمز السري أو Gmail',
         sBackupTitle: 'النسخة الاحتياطية للبيانات',
         sBackupSave: 'حفظ نسخة',
         sBackupRestore: 'استرجاع نسخة',
@@ -3706,7 +3709,7 @@
         smAboutTitle: 'À propos & confidentialité',
         smAboutDesc: 'Où sont enregistrées vos données',
         sSecurityTitle: 'Sécurité & code PIN',
-        sSecurityBtn: 'Changer le code PIN ou la question',
+        sSecurityBtn: 'Changer le code PIN ou le Gmail',
         sBackupTitle: 'Sauvegarde des données (JSON)',
         sBackupSave: 'Sauvegarder',
         sBackupRestore: 'Restaurer',
@@ -3760,7 +3763,8 @@
       currentSettingsSub = null;
       document.getElementById('settingsMenuList').classList.remove('hidden');
       document.querySelectorAll('.stab-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById('settingsModalTitle').textContent = '⚙️ الإعدادات';
+      const _tm = I18N[getCurrentLang()] || I18N.darija;
+      document.getElementById('settingsModalTitle').textContent = _tm.settingsTitle;
       const _exMenu = EXTRA_I18N[getCurrentLang()] || EXTRA_I18N.darija;
       document.getElementById('settingsModalSubtitle').textContent = _exMenu.menuSub;
       if (typeof setActiveBottomTab === 'function') setActiveBottomTab('settings');
@@ -4982,6 +4986,346 @@
         }
       } catch (e) {}
     })();
+
+
+    // --- FULL-APP LANGUAGE SWITCHER (DARIJA / ARABIC / FRENCH) ---
+    const MONTH_NAMES_BY_LANG = {
+      darija: ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر'],
+      ar:     ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+      fr:     ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
+    };
+
+    const FULL_TEXT_DICT = {
+      // Header & Months View
+      'شهور العام كامل': { ar: 'أشهر السنة كاملة', fr: 'Tous les mois de l’année' },
+      'اختار الشهر ديالك': { ar: 'اختر الشهر المطلوب', fr: 'Choisissez votre mois' },
+      'مصاريف العام': { ar: 'مصاريف السنة', fr: 'Dépenses annuelles' },
+      'الحصالة (توفير)': { ar: 'الادخار (الحصالة)', fr: 'Épargne (Tirelire)' },
+      'الشهور العامرة': { ar: 'الأشهر المسجّلة', fr: 'Mois actifs' },
+      'مقارنة مصاريف شهور العام': { ar: 'مقارنة مصاريف أشهر السنة', fr: 'Comparaison des dépenses mensuelles' },
+      'شوف أني شهر صرفتي فيه كثر وأنّي شهر كنتي فيه مقتصد': { ar: 'قارن بين الأشهر الأكثر إنفاقاً والأكثر ادخاراً', fr: 'Comparez vos mois les plus dépensiers et les plus économes' },
+      'ملي تبدا تكوشي المصاريف فأي شهر، غيبان لك الرسم البياني هنا.': { ar: 'عند تسجيل المصاريف في أي شهر سيظهر الرسم البياني هنا.', fr: 'Dès que vous cochez des dépenses, le graphique apparaîtra ici.' },
+      'مسح الشهر': { ar: 'حذف الشهر', fr: 'Effacer le mois' },
+      'رجوع للشهور': { ar: 'العودة للأشهر', fr: 'Tous les mois' },
+      'رجوع': { ar: 'رجوع', fr: 'Retour' },
+
+      // Month Detail Balance Card
+      'شحال بقا عندك فهاد الشهر': { ar: 'المتبقي لديك في هذا الشهر', fr: 'Solde restant ce mois-ci' },
+      'درهم': { ar: 'درهم', fr: 'DH' },
+      'د.م': { ar: 'د.م', fr: 'DH' },
+      'فوق الميزانية!': { ar: 'تجاوزت الميزانية!', fr: 'Budget dépassé !' },
+      'الفلوس اللي عندك فهاد الشهر:': { ar: 'الميزانية المتوفرة لهذا الشهر:', fr: 'Budget du mois :' },
+      'نسبة الصرف من الرصيد': { ar: 'نسبة الإنفاق من الرصيد', fr: 'Part dépensée du budget' },
+      'المصاريف اللي مختارها': { ar: 'المصاريف المحددة', fr: 'Dépenses sélectionnées' },
+      'تخلص وتنقص من الرصيد': { ar: 'يُخصم من الرصيد عند التحديد', fr: 'Déduit du solde une fois coché' },
+      'ادخار / الحصالة': { ar: 'الادخار / الحصالة', fr: 'Épargne / Tirelire' },
+      'شحال بغيتي تخبّي فهاد الشهر': { ar: 'المبلغ الذي ترغب في ادخاره هذا الشهر', fr: 'Montant à épargner ce mois-ci' },
+      'مصاريف الأكل والشرب': { ar: 'مصاريف الأكل والشرب', fr: 'Alimentation & Boissons' },
+      'زيد كاع الخانات اللي بغيتي وكوشي اللي خلصتي': { ar: 'أضف الخانات التي تحتاجها وحدد ما تم دفعه', fr: 'Ajoutez vos lignes et cochez ce qui est payé' },
+      'مجموع اليوم': { ar: 'مجموع اليوم', fr: 'Total du jour' },
+      'مجموع الشهر': { ar: 'مجموع الشهر', fr: 'Total du mois' },
+      'اليوم': { ar: 'اليوم', fr: 'Aujourd’hui' },
+
+      // Categories (24)
+      'مصروف الكراء': { ar: 'إيجار السكن', fr: 'Loyer' },
+      'ملي تخلص الكراء كوشي العلامة': { ar: 'حدد العلامة بعد دفع الإيجار', fr: 'Cochez une fois le loyer payé' },
+      'الماء والضو': { ar: 'الماء والكهرباء', fr: 'Eau & Électricité' },
+      'فاتورة الماء والكهرباء': { ar: 'فاتورة الماء والكهرباء', fr: 'Facture d’eau et d’électricité' },
+      'الأنترنت والويفي': { ar: 'الإنترنت والواي فاي', fr: 'Internet & Wi-Fi' },
+      'الاشتراك ديال الويفي فالدار': { ar: 'اشتراك الإنترنت المنزلي', fr: 'Abonnement Wi-Fi maison' },
+      'التعبئة والهاتف': { ar: 'الهاتف والتعبئة', fr: 'Téléphone & Recharge' },
+      'فورفي أو روشارج التليفون': { ar: 'باقة أو تعبئة الهاتف', fr: 'Forfait ou recharge mobile' },
+      'البوطة والغاز': { ar: 'الغاز', fr: 'Gaz' },
+      'بوطة ديال الطياب أو السخان': { ar: 'قنينة الغاز للطهي أو التسخين', fr: 'Bouteille de gaz' },
+      'التنقل / طرونسبور': { ar: 'المواصلات والنقل', fr: 'Transport' },
+      'طاكسي، طوبيس، طرامواي أو تران': { ar: 'تاكسي، حافلة، ترام أو قطار', fr: 'Taxi, bus, tram ou train' },
+      'المازوط / ليسانس': { ar: 'الوقود', fr: 'Carburant' },
+      'تعبئة الطوموبيل أو الموطور': { ar: 'وقود السيارة أو الدراجة', fr: 'Plein voiture ou moto' },
+      'صيانة السيارة / الموطور': { ar: 'صيانة السيارة / الدراجة', fr: 'Entretien véhicule' },
+      'فيدونج، بياس، أو لافاج': { ar: 'تغيير الزيت، قطع الغيار أو الغسيل', fr: 'Vidange, pièces ou lavage' },
+      'مصاريف الرياضة': { ar: 'الرياضة واللياقة', fr: 'Sport & Salle' },
+      'لاصال أو أي مصروف ديال الرياضة': { ar: 'اشتراك النادي أو لوازم الرياضة', fr: 'Salle de sport ou équipement' },
+      'مصاريف الحلاقة': { ar: 'الحلاقة', fr: 'Coiffeur' },
+      'ملي تحلق كوشي العلامة': { ar: 'حدد العلامة بعد الحلاقة', fr: 'Cochez après le coiffeur' },
+      'الدواء والصحة': { ar: 'الصحة والأدوية', fr: 'Santé & Pharmacie' },
+      'طبيب، فارماسي أو تحاليل': { ar: 'طبيب، صيدلية أو تحاليل', fr: 'Médecin, pharmacie ou analyses' },
+      'الحوايج والشوبينغ': { ar: 'الملابس والتسوق', fr: 'Vêtements & Shopping' },
+      'لباس، صباط أو إكسسوارات': { ar: 'ملابس، أحذية أو إكسسوارات', fr: 'Habits, chaussures ou accessoires' },
+      'منتجات العناية': { ar: 'منتجات العناية', fr: 'Soins personnels' },
+      'ريحة، صابون، شامبوان...': { ar: 'عطر، صابون، شامبو...', fr: 'Parfum, savon, shampoing...' },
+      'الدراسة والتكوين': { ar: 'الدراسة والتكوين', fr: 'Études & Formation' },
+      'سوايع، مدرسة، كور أو شهائد': { ar: 'دروس، مدرسة أو دورات تكوينية', fr: 'Cours, école ou formations' },
+      'الكتب والأدوات': { ar: 'الكتب والأدوات', fr: 'Livres & Fournitures' },
+      'دفاتر، فوتوكوبي، ستيلوات...': { ar: 'دفاتر، نسخ أو أقلام...', fr: 'Cahiers, copies, stylos...' },
+      'مصاريف الخدمة': { ar: 'مصاريف العمل', fr: 'Frais professionnels' },
+      'معدات، بيسيات، أو تنقل الخدمة': { ar: 'معدات أو تنقلات العمل', fr: 'Matériel ou déplacements travail' },
+      'القهوة والخروج': { ar: 'القهوة والترفيه', fr: 'Café & Sorties' },
+      'قهوة، سينما أو خروج مع صحابك': { ar: 'مقهى، سينما أو خرجات', fr: 'Café, cinéma ou sorties' },
+      'الاشتراكات الرقمية': { ar: 'الاشتراكات الرقمية', fr: 'Abonnements' },
+      'نتفليكس، سبوتيفاي، أي كلاود...': { ar: 'نتفليكس، سبوتيفاي، آيكلاود...', fr: 'Netflix, Spotify, iCloud...' },
+      'السفر والعطلة': { ar: 'السفر والعطلة', fr: 'Voyage & Vacances' },
+      'كيران، تذاكر، أو أوطيل': { ar: 'تذاكر السفر أو الإقامة', fr: 'Billets, transport ou hôtel' },
+      'الدار والعائلة': { ar: 'الأسرة والمنزل', fr: 'Famille & Maison' },
+      'مصروف الوالدين أو الدار': { ar: 'مصاريف الوالدين أو المنزل', fr: 'Parents ou dépenses maison' },
+      'الصدقة والزكاة': { ar: 'الصدقة والزكاة', fr: 'Charité & Don' },
+      'مساعدة الناس أو عمل خيري': { ar: 'مساعدة المحتاجين أو عمل خيري', fr: 'Aide ou œuvre caritative' },
+      'الكريدي / الديون': { ar: 'القروض والديون', fr: 'Crédit & Dettes' },
+      'رجوع سلف أو تراط ديال البنك': { ar: 'سداد سلفة أو قسط بنكي', fr: 'Remboursement prêt ou crédit' },
+      'الهدايا والمناسبات': { ar: 'الهدايا والمناسبات', fr: 'Cadeaux & Fêtes' },
+      'أعياد ميلاد، عراس أو ضيافات': { ar: 'أعياد ميلاد، حفلات أو مناسبات', fr: 'Anniversaires ou événements' },
+      'طوارئ / أخرى': { ar: 'طوارئ / أخرى', fr: 'Urgences / Autre' },
+      'أي مصروف جا على غفلة': { ar: 'أي مصروف غير متوقع', fr: 'Dépense imprévue' },
+
+      // Settings / Supabase / Notes / Security / Auth
+      'المزامنة السحابية (Supabase)': { ar: 'المزامنة السحابية (Supabase)', fr: 'Synchronisation Cloud (Supabase)' },
+      'غير متصل': { ar: 'غير متصل', fr: 'Déconnecté' },
+      'متصل بالسحابة': { ar: 'متصل بالسحابة', fr: 'Connecté au cloud' },
+      'رفع الآن': { ar: 'رفع الآن', fr: 'Sauvegarder' },
+      'سحب الآن': { ar: 'سحب الآن', fr: 'Restaurer' },
+      'دخول': { ar: 'دخول', fr: 'Connexion' },
+      'حساب جديد': { ar: 'حساب جديد', fr: 'Créer un compte' },
+      'نسيت كلمة السر': { ar: 'نسيت كلمة المرور', fr: 'Mot de passe oublié' },
+      '+ ورقة جديدة': { ar: '+ ورقة جديدة', fr: '+ Nouvelle note' },
+      'ورقة جديدة': { ar: 'ورقة جديدة', fr: 'Nouvelle note' },
+      'محفوظة': { ar: 'محفوظة', fr: 'Enregistrée' },
+      'مسح': { ar: 'حذف', fr: 'Supprimer' },
+      'حذف الحساب نهائياً': { ar: 'حذف الحساب نهائياً', fr: 'Supprimer le compte' },
+      'الأمان والكود السري': { ar: 'الأمان والرمز السري', fr: 'Sécurité & code PIN' },
+      'الكود السري الحالي': { ar: 'الرمز السري الحالي', fr: 'Code PIN actuel' },
+      'كود جديد (اختياري)': { ar: 'رمز جديد (اختياري)', fr: 'Nouveau code (optionnel)' },
+      'تأكيد الكود': { ar: 'تأكيد الرمز', fr: 'Confirmer le code' },
+      'حفظ التعديلات': { ar: 'حفظ التغييرات', fr: 'Enregistrer' },
+      'إلغاء': { ar: 'إلغاء', fr: 'Annuler' },
+      'نسيتي الكود السري؟': { ar: 'نسيت الرمز السري؟', fr: 'Code oublié ?' },
+      'خلي حسابي محفوظ': { ar: 'تذكر حسابي', fr: 'Rester connecté' },
+      'دخول لحسابي': { ar: 'دخول إلى حسابي', fr: 'Se connecter' },
+      'إنشاء الحساب والدخول': { ar: 'إنشاء الحساب والدخول', fr: 'Créer et entrer' },
+      'صيفط رابط الاسترجاع لـ Gmail': { ar: 'إرسال رابط الاسترجاع إلى Gmail', fr: 'Envoyer le lien par Gmail' },
+      'حفظ الكود الجديد والدخول': { ar: 'حفظ الرمز الجديد والدخول', fr: 'Enregistrer et entrer' },
+      '→ رجوع لتسجيل الدخول': { ar: '→ العودة لتسجيل الدخول', fr: '← Retour à la connexion' },
+      'البريد الإلكتروني (Gmail) أو السمية': { ar: 'البريد الإلكتروني (Gmail) أو الاسم', fr: 'E-mail (Gmail) ou nom' },
+      'البريد الإلكتروني (Gmail)': { ar: 'البريد الإلكتروني (Gmail)', fr: 'E-mail (Gmail)' },
+      'اختار سمية لحسابك': { ar: 'اختر اسماً لحسابك', fr: 'Choisissez votre nom' },
+      'الكود السري': { ar: 'الرمز السري', fr: 'Code PIN' },
+      'الكود السري (6 حروف/أرقام على الأقل)': { ar: 'الرمز السري (6 أحرف أو أرقام على الأقل)', fr: 'Code PIN (6 caractères min.)' },
+      'عاود الكود السري للتأكيد': { ar: 'أعد إدخال الرمز للتأكيد', fr: 'Confirmer le code PIN' },
+      'باش ترجع حسابك وبياناتك بسهولة إلا نسيتي الكود أو بدلتي التيليفون': { ar: 'لاسترجاع حسابك وبياناتك بسهولة عند نسيان الرمز أو تغيير الهاتف', fr: 'Pour récupérer votre compte et vos données à tout moment' },
+      'دخل الـ Gmail ديالك باش نصيفطو لك رابط إعادة تعيين الكود السري مباشرة:': { ar: 'أدخل بريدك الإلكتروني لإرسال رابط إعادة تعيين الرمز مباشرة:', fr: 'Entrez votre Gmail pour recevoir un lien de réinitialisation :' },
+      'حسابك محمي ومعلوماتك محفوظة على جهازك': { ar: 'حسابك محمي وبياناتك محفوظة بأمان', fr: 'Votre compte et vos données sont protégés' },
+      'هاد الخطوة كتبان غير المرة اللولة فقط': { ar: 'تظهر هذه الخطوة في المرة الأولى فقط', fr: 'Cette étape apparaît uniquement la première fois' },
+      'خلط': { ar: 'إعادة توزيع', fr: 'Mélanger' },
+      'ساهل': { ar: 'سهل', fr: 'Facile' },
+      'كبير': { ar: 'مرتفع', fr: 'Élevé' },
+      'تخبّا': { ar: 'تم', fr: 'Fait' },
+      'الكل': { ar: 'الكل', fr: 'Tout' },
+      'باقي': { ar: 'المتبقي', fr: 'Reste' },
+      'تسجيل الدخول': { ar: 'تسجيل الدخول', fr: 'Connexion' },
+      'إنشاء حسابك الأول': { ar: 'إنشاء حسابك الأول', fr: 'Créer votre compte' },
+      'استرجاع الكود عبر Gmail': { ar: 'استرجاع الرمز عبر Gmail', fr: 'Récupération par Gmail' },
+      'تغيير الكود السري': { ar: 'تغيير الرمز السري', fr: 'Nouveau code PIN' },
+      'دخل الـ Gmail والكود السري باش تفتح حسابك': { ar: 'أدخل بريدك الإلكتروني والرمز السري لفتح حسابك', fr: 'Entrez votre Gmail et votre code pour ouvrir votre compte' },
+      'مرحباً بك! أنشئ حسابك بـ Gmail ديالك باش تبدا': { ar: 'مرحباً بك! أنشئ حسابك باستخدام Gmail للبدء', fr: 'Bienvenue ! Créez votre compte avec Gmail pour commencer' },
+      'غادي نصيفطو لك رابط تغيير الكود فالإيميل ديالك': { ar: 'سنرسل إليك رابط تغيير الرمز عبر بريدك الإلكتروني', fr: 'Nous allons vous envoyer un lien de réinitialisation' },
+      'ختار كود سري جديد لحسابك': { ar: 'اختر رمزاً سرياً جديداً لحسابك', fr: 'Choisissez un nouveau code PIN' },
+      'تحدّي التوفير': { ar: 'تحدّي التوفير', fr: 'Défi épargne' },
+      'كل نهار': { ar: 'يومياً', fr: 'Par jour' },
+      'كل سيمانة': { ar: 'أسبوعياً', fr: 'Par semaine' },
+      'كل شهر': { ar: 'شهرياً', fr: 'Par mois' },
+      'شحال بغيتي تجمع؟': { ar: 'كم ترغب في ادخاره؟', fr: 'Combien voulez-vous épargner ?' },
+      'محفظة التوفير الذكية': { ar: 'محفظة التوفير الذكية', fr: 'Tirelire intelligente' },
+      'الوضع الليلي، الألوان، النسخة الاحتياطية والأمان': { ar: 'الوضع الليلي، الألوان، النسخة الاحتياطية والأمان', fr: 'Mode sombre, couleurs, sauvegarde et sécurité' },
+      'الدارجة، العربية الفصحى، Français': { ar: 'الدارجة، العربية الفصحى، Français', fr: 'Darija, Arabe, Français' },
+      'كيفاش تستعمل مصروفي خطوة بخطوة': { ar: 'شرح استعمال تطبيق مصروفي خطوة بخطوة', fr: 'Guide d’utilisation pas à pas' },
+      'اللغة': { ar: 'اللغة', fr: 'Langue' },
+      'الشرح': { ar: 'دليل الاستخدام', fr: 'Guide' },
+      'الإعدادات': { ar: 'الإعدادات', fr: 'Paramètres' },
+      'هاد الشهر': { ar: 'هذا الشهر', fr: 'Ce mois' },
+      'باقي خاوي — برك باش تبدا': { ar: 'فارغ — اضغط للبدء', fr: 'Vide — appuyez pour commencer' },
+      'فـ شهر واحد': { ar: 'في شهر واحد', fr: 'En 1 mois' },
+      'فـ شهرين': { ar: 'في شهرين', fr: 'En 2 mois' },
+      'فـ 3 شهور': { ar: 'في 3 أشهر', fr: 'En 3 mois' },
+      'فـ 6 شهور': { ar: 'في 6 أشهر', fr: 'En 6 mois' },
+      'فـ عام كامل': { ar: 'في سنة كاملة', fr: 'En 1 an' },
+      'ش1': { ar: 'ش1', fr: 'M1' },
+      'ش2': { ar: 'ش2', fr: 'M2' },
+      'ش3': { ar: 'ش3', fr: 'M3' },
+      'ش4': { ar: 'ش4', fr: 'M4' },
+      'ش5': { ar: 'ش5', fr: 'M5' },
+      'ش6': { ar: 'ش6', fr: 'M6' },
+      'ش7': { ar: 'ش7', fr: 'M7' },
+      'ش8': { ar: 'ش8', fr: 'M8' },
+      'ش9': { ar: 'ش9', fr: 'M9' },
+      'ش10': { ar: 'ش10', fr: 'M10' },
+      'ش11': { ar: 'ش11', fr: 'M11' },
+      'ش12': { ar: 'ش12', fr: 'M12' },
+      'مصروفي': { ar: 'مصروفي', fr: 'Masroufi' }
+    };
+
+    const FULL_PLACEHOLDER_DICT = {
+      'قلب فمصاريف هاد الشهر (مثلاً: قهوة، تقضية)...': { ar: 'ابحث في مصاريف هذا الشهر (مثل: قهوة، تسوق)...', fr: 'Rechercher une dépense (ex : café, courses)...' },
+      'شنو خديتي؟ (مثلاً: تقضية، قهوة...)': { ar: 'ماذا اشتريت؟ (مثال: تسوق، قهوة...)', fr: 'Qu’avez-vous acheté ? (ex : courses, café...)' },
+      'مثلاً: أمين': { ar: 'مثال: أمين', fr: 'Ex : Amine' },
+      'مثلاً: 4000': { ar: 'مثال: 4000', fr: 'Ex : 4000' },
+      'مثلاً: كراء الموطور، كور، قطة...': { ar: 'مثال: إيجار، دروس، اشتراك...', fr: 'Ex : loyer, cours, abonnement...' },
+      'سمية الشخص...': { ar: 'اسم الشخص...', fr: 'Nom de la personne...' },
+      'ملاحظة (اختياري)...': { ar: 'ملاحظة (اختياري)...', fr: 'Note (optionnel)...' },
+      'عنوان الملاحظة...': { ar: 'عنوان الملاحظة...', fr: 'Titre de la note...' },
+      'كتب هنا أي ملاحظة، تقضية، أو أفكار ديالك...': { ar: 'اكتب هنا أي ملاحظة أو قائمة أو أفكار...', fr: 'Écrivez ici vos notes, listes ou idées...' },
+      'البريد الإلكتروني (email)': { ar: 'البريد الإلكتروني (email)', fr: 'Adresse e-mail' },
+      'كلمة السر (6 حروف أو أكثر)': { ar: 'كلمة المرور (6 أحرف أو أكثر)', fr: 'Mot de passe (6 caractères min.)' },
+      '4+ أرقام': { ar: '6+ أحرف/أرقام', fr: '6+ caract.' },
+      'عاودو': { ar: 'أعد إدخاله', fr: 'Confirmer' },
+      'د.م': { ar: 'د.م', fr: 'DH' }
+    };
+
+    const FULL_TEXT_KEYS = Object.keys(FULL_TEXT_DICT).sort((a, b) => b.length - a.length);
+
+    function applyFullAppTextI18n(langKey) {
+      // 1) Translate text nodes across document body (skipping scripts/styles/language selector)
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const p = node.parentElement;
+          if (!p) return NodeFilter.FILTER_REJECT;
+          const tag = p.tagName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+          if (p.closest('#stab-language')) return NodeFilter.FILTER_REJECT;
+          const v = node.nodeValue;
+          if (!v || !v.trim()) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      const nodes = [];
+      let n;
+      while ((n = walker.nextNode())) nodes.push(n);
+
+      for (const node of nodes) {
+        if (node.__origText === undefined) {
+          node.__origText = node.nodeValue;
+        }
+        const orig = node.__origText;
+        if (langKey === 'darija') {
+          if (node.nodeValue !== orig) node.nodeValue = orig;
+          continue;
+        }
+        const trimmed = orig.trim();
+        if (FULL_TEXT_DICT[trimmed] && FULL_TEXT_DICT[trimmed][langKey]) {
+          node.nodeValue = orig.replace(trimmed, FULL_TEXT_DICT[trimmed][langKey]);
+        } else {
+          // Also replace exact month names & currency suffixes inside short dynamic labels
+          let updated = orig;
+          if (langKey === 'fr') {
+            updated = updated.split('د.م').join('DH').split('درهم').join('DH');
+            MONTH_NAMES_BY_LANG.darija.forEach((m, idx) => {
+              if (updated.includes(m)) updated = updated.split(m).join(MONTH_NAMES_BY_LANG.fr[idx]);
+            });
+            updated = updated.replace(/شهر (\d+)/g, 'Mois $1');
+            updated = updated.replace(/اليوم •/g, 'Aujourd’hui •');
+            updated = updated.replace(/ش(\d+)\s*\(/g, 'M$1 (');
+            updated = updated.replace(/بقا:/g, 'Reste :');
+            updated = updated.replace(/تخبّات/g, 'épargnés');
+            updated = updated.replace(/آخر تعديل:/g, 'Modifié le :');
+            updated = updated.replace(/حرف/g, 'car.');
+          } else if (langKey === 'ar') {
+            MONTH_NAMES_BY_LANG.darija.forEach((m, idx) => {
+              if (updated.includes(m)) updated = updated.split(m).join(MONTH_NAMES_BY_LANG.ar[idx]);
+            });
+          }
+          if (node.nodeValue !== updated) node.nodeValue = updated;
+        }
+      }
+
+      // 2) Translate placeholders (including dynamically rendered food rows)
+      document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+        if (el.dataset.origPh === undefined) el.dataset.origPh = el.placeholder.trim();
+        const orig = el.dataset.origPh;
+        if (langKey === 'darija') {
+          el.placeholder = orig;
+        } else if (FULL_PLACEHOLDER_DICT[orig] && FULL_PLACEHOLDER_DICT[orig][langKey]) {
+          el.placeholder = FULL_PLACEHOLDER_DICT[orig][langKey];
+        }
+      });
+
+      // 2b) Translate <option> elements explicitly (Safari / iOS native picker)
+      document.querySelectorAll('select option').forEach(opt => {
+        if (opt.dataset.origOpt === undefined) opt.dataset.origOpt = opt.textContent.trim();
+        const orig = opt.dataset.origOpt;
+        if (langKey === 'darija') {
+          opt.textContent = orig;
+        } else if (FULL_TEXT_DICT[orig] && FULL_TEXT_DICT[orig][langKey]) {
+          opt.textContent = FULL_TEXT_DICT[orig][langKey];
+        }
+      });
+
+      // 3) Fix month/year title & account subtitle
+      const accSub = document.getElementById('headerGreeting');
+      if (accSub && typeof currentAccount !== 'undefined' && currentAccount) {
+        if (langKey === 'fr') accSub.textContent = `Compte ${currentAccount.name} — dépenses enregistrées`;
+        else if (langKey === 'ar') accSub.textContent = `حساب ${currentAccount.name} — مصاريفك محفوظة بأمان`;
+        else accSub.textContent = `حساب ${currentAccount.name} — مصاريفك محفوظة`;
+      }
+
+      // 4) Flip directional arrows cleanly for LTR (French)
+      const prevY = document.getElementById('prevYearBtn');
+      const nextY = document.getElementById('nextYearBtn');
+      if (prevY && nextY) {
+        prevY.textContent = langKey === 'fr' ? '←' : '→';
+        nextY.textContent = langKey === 'fr' ? '→' : '←';
+      }
+      const foodPrev = document.getElementById('foodPrevDayBtn');
+      const foodNext = document.getElementById('foodNextDayBtn');
+      if (foodPrev && foodNext) {
+        foodPrev.textContent = langKey === 'fr' ? '‹' : '›';
+        foodNext.textContent = langKey === 'fr' ? '›' : '‹';
+      }
+    }
+
+    // Wrap applyLanguage so every view updates and translates 100%
+    const _baseApplyLanguage = applyLanguage;
+    applyLanguage = function() {
+      _baseApplyLanguage();
+      const langKey = getCurrentLang();
+      try {
+        if (typeof renderMonthsGrid === 'function' && !document.getElementById('monthsView')?.classList.contains('hidden')) {
+          renderMonthsGrid();
+          if (typeof renderYearChart === 'function') renderYearChart();
+        }
+        if (typeof renderMonthDetail === 'function' && typeof activeMonth !== 'undefined' && activeMonth && !document.getElementById('monthDetailView')?.classList.contains('hidden')) {
+          renderMonthDetail();
+        }
+        if (typeof renderWalletGrid === 'function' && currentSettingsSub === 'wallet-grid') renderWalletGrid();
+        if (typeof renderDebts === 'function' && currentSettingsSub === 'debts') renderDebts();
+        if (typeof renderNotes === 'function' && currentSettingsSub === 'notes') renderNotes();
+      } catch (e) {}
+      // Clear cached origText for freshly rendered nodes? No — applyFullAppTextI18n tracks per-node __origText!
+      applyFullAppTextI18n(langKey);
+    };
+
+    // Re-apply active language on any dynamic language switch
+    document.querySelectorAll('.lang-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setTimeout(() => { applyFullAppTextI18n(getCurrentLang()); }, 30);
+      });
+    });
+
+    // Keep dynamic views translated when switching months / days / food rows
+    ['renderMonthsGrid', 'renderMonthDetail', 'renderFixedExpenses', 'renderFoodSection', 'renderWalletGrid', 'renderDebts', 'renderNotes', 'showSettingsMenu', 'openSettingsSub'].forEach(fnName => {
+      if (typeof window[fnName] === 'function') {
+        const origFn = window[fnName];
+        window[fnName] = function(...args) {
+          const res = origFn.apply(this, args);
+          const lk = getCurrentLang();
+          if (lk !== 'darija') setTimeout(() => applyFullAppTextI18n(lk), 0);
+          return res;
+        };
+      }
+    });
+
+    // Apply immediately on page load if user saved FR or AR
+    setTimeout(() => {
+      const lk = getCurrentLang();
+      if (lk !== 'darija') applyFullAppTextI18n(lk);
+    }, 120);
 
   </script>
 </body>
