@@ -3,34 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>مصروفي — لوحة تحكم الأدمن</title>
+  <title>مصروفي — مركز تحكم الأدمن</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f1f5f4;
       --surface: #ffffff;
-      --surface-2: #f4f7f6;
-      --border: #e2e8e6;
+      --surface-2: #f5f8f7;
+      --border: #e1e8e5;
       --text: #0f172a;
       --muted: #64748b;
       --accent: #059669;
       --accent-dark: #047857;
       --accent-soft: #ecfdf5;
+      --gold: #d97706;
     }
     html.dark {
-      --bg: #0b1110;
-      --surface: #121c1a;
-      --surface-2: #192623;
-      --border: #243632;
+      --bg: #080f0e;
+      --surface: #111b19;
+      --surface-2: #172421;
+      --border: #223531;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #10b981;
       --accent-dark: #059669;
       --accent-soft: rgba(16, 185, 129, 0.14);
+      --gold: #f59e0b;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -39,22 +42,22 @@
       color: var(--text);
       margin: 0;
       padding-top: env(safe-area-inset-top);
-      padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 92px);
     }
     .surface { background: var(--surface); border-color: var(--border); }
     .surface-2 { background: var(--surface-2); border-color: var(--border); }
     .muted { color: var(--muted); }
     .input { background: var(--surface-2); border-color: var(--border); color: var(--text); }
-    .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15); }
+    .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14); }
     .btn-accent { background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #fff; }
     .btn-accent:active { transform: scale(0.98); }
-    .hero-grad { background: linear-gradient(135deg, #065f46 0%, #059669 60%, #0d9488 100%); }
+    .hero-grad { background: linear-gradient(135deg, #064e3b 0%, #059669 58%, #0d9488 100%); }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .toggle {
       position: relative;
       display: inline-flex;
-      width: 42px;
-      height: 24px;
+      width: 44px;
+      height: 25px;
       border-radius: 999px;
       background: #cbd5e1;
       transition: background 0.2s;
@@ -63,39 +66,80 @@
     }
     html.dark .toggle { background: #334155; }
     .toggle.on { background: var(--accent); }
+    .toggle.danger.on { background: #e11d48; }
+    .toggle.amber.on { background: #d97706; }
     .toggle::after {
       content: '';
       position: absolute;
       top: 3px;
       right: 3px;
-      width: 18px;
-      height: 18px;
+      width: 19px;
+      height: 19px;
       border-radius: 999px;
       background: #fff;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
       transition: transform 0.2s;
     }
-    .toggle.on::after { transform: translateX(-18px); }
+    .toggle.on::after { transform: translateX(-19px); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
+    .chev { transition: transform 0.2s ease; }
+    .chev.open { transform: rotate(180deg); }
+    #bottomNav {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 460px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      border-radius: 24px;
+      padding: 6px;
+      z-index: 40;
+    }
+    html.dark #bottomNav {
+      background: rgba(17, 27, 25, 0.88);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 7px 4px;
+      border-radius: 16px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all 0.18s;
+    }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
   </style>
 </head>
 <body class="min-h-screen">
 
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-200 whitespace-nowrap"></div>
+  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-2xl opacity-0 pointer-events-none transition-all duration-200 whitespace-nowrap"></div>
 
   <!-- LOGIN SCREEN -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center px-4 py-8">
     <div class="surface border rounded-3xl shadow-xl w-full max-w-sm p-6 space-y-5">
       <div class="text-center space-y-2">
-        <div class="w-14 h-14 mx-auto rounded-2xl hero-grad text-white flex items-center justify-center shadow-lg">
-          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="w-16 h-16 mx-auto rounded-2xl hero-grad text-white flex items-center justify-center shadow-lg">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="M9 12l2 2 4-4"/>
           </svg>
         </div>
-        <h1 class="text-xl font-bold">لوحة تحكم الأدمن</h1>
-        <p class="text-xs muted">خاصة بإدارة حسابات وتفعيل ميزات تطبيق <strong>مصروفي</strong></p>
+        <h1 class="text-xl font-bold">مركز تحكم مصروفي</h1>
+        <p class="text-xs muted">لوحة خاصة بالأدمن لإدارة الحسابات، الخطط، والميزات</p>
       </div>
 
       <form id="adminLoginForm" class="space-y-3.5">
@@ -109,337 +153,402 @@
         </div>
         <p id="loginErr" class="text-xs font-semibold text-rose-500 hidden"></p>
         <button id="loginSubmitBtn" type="submit" class="btn-accent w-full py-3 rounded-xl text-sm font-bold shadow-sm transition">
-          دخول للوحة التحكم
+          دخول لمركز التحكم
         </button>
       </form>
-
-      <div class="text-center pt-2 border-t" style="border-color: var(--border)">
-        <button id="openSqlFromLogin" type="button" class="text-xs font-bold hover:underline" style="color: var(--accent)">
-          عرض كود SQL لإعداد الأدمن فأول مرة
-        </button>
-      </div>
     </div>
   </div>
 
-  <!-- MAIN ADMIN DASHBOARD -->
-  <div id="dashScreen" class="hidden max-w-4xl mx-auto px-3.5 sm:px-6 py-4 space-y-4">
-    <!-- Top Header -->
-    <header class="surface border rounded-2xl px-4 py-3 shadow-sm flex items-center justify-between gap-3">
+  <!-- MAIN ADMIN APP -->
+  <div id="dashScreen" class="hidden max-w-2xl mx-auto px-3.5 sm:px-5 py-3.5 space-y-4">
+    <!-- Minimal Header -->
+    <header class="surface border rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl hero-grad text-white flex items-center justify-center shrink-0">
+        <div class="w-9 h-9 rounded-xl hero-grad text-white flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base font-bold truncate">لوحة تحكم مصروفي</h1>
-          <p id="adminEmailLabel" class="text-[11px] muted truncate" dir="ltr"></p>
+          <h1 id="pageTitle" class="text-sm font-bold leading-tight truncate">نظرة عامة</h1>
+          <p id="adminEmailLabel" class="text-[10px] muted truncate" dir="ltr"></p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="themeBtn" type="button" title="الوضع الليلي" class="surface-2 border w-9 h-9 rounded-xl flex items-center justify-center">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-        </button>
+        <span id="liveStatusPill" class="px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>مباشر</span>
+        </span>
         <button id="refreshBtn" type="button" title="تحديث" class="surface-2 border w-9 h-9 rounded-xl flex items-center justify-center">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 4 23 10 17 10"/>
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
           </svg>
-        </button>
-        <button id="logoutBtn" type="button" class="surface-2 border px-3 h-9 rounded-xl text-xs font-bold text-rose-500">
-          خروج
         </button>
       </div>
     </header>
 
-    <!-- Tabs -->
-    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-      <button data-tab="users" class="tab-btn btn-accent px-4 py-2 rounded-xl text-xs font-bold shrink-0">الحسابات والميزات</button>
-      <button data-tab="features" class="tab-btn surface border px-4 py-2 rounded-xl text-xs font-bold shrink-0">إدارة الميزات</button>
-      <button data-tab="sql" class="tab-btn surface border px-4 py-2 rounded-xl text-xs font-bold shrink-0">كود إعداد Supabase</button>
-    </div>
-
-    <!-- KPI BANNER -->
-    <section class="hero-grad text-white rounded-3xl p-4 sm:p-5 shadow-md">
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-        <div class="bg-black/15 rounded-2xl p-3">
-          <div class="text-[11px] text-white/80">مجموع الحسابات</div>
-          <div id="kpiTotal" class="text-2xl font-bold tabular-nums mt-0.5">0</div>
-        </div>
-        <div class="bg-black/15 rounded-2xl p-3">
-          <div class="text-[11px] text-white/80">نشطين آخر 7 أيام</div>
-          <div id="kpiActive7" class="text-2xl font-bold tabular-nums mt-0.5">0</div>
-        </div>
-        <div class="bg-black/15 rounded-2xl p-3">
-          <div class="text-[11px] text-white/80">بيانات متزامنة</div>
-          <div id="kpiSynced" class="text-2xl font-bold tabular-nums mt-0.5">0</div>
-        </div>
-        <div class="bg-black/15 rounded-2xl p-3">
-          <div class="text-[11px] text-white/80">حسابات VIP</div>
-          <div id="kpiVip" class="text-2xl font-bold tabular-nums mt-0.5">0</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 1: USERS & FEATURE TOGGLES -->
-    <section id="tab-users" class="space-y-3">
-      <div class="surface border rounded-2xl p-3 space-y-2.5">
-        <input id="searchInput" type="search" placeholder="قلب بالإيميل أو الملاحظة..." class="input border rounded-xl w-full px-3.5 py-2.5 text-xs font-medium" />
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
-          <button data-filter="all" class="flt-btn btn-accent px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0">الكل</button>
-          <button data-filter="synced" class="flt-btn surface-2 border px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0">متزامنين</button>
-          <button data-filter="vip" class="flt-btn surface-2 border px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0">VIP</button>
-          <button data-filter="recent" class="flt-btn surface-2 border px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0">جداد (آخر 7 أيام)</button>
-        </div>
-      </div>
-
-      <div id="usersError" class="hidden surface border border-amber-400/50 bg-amber-500/10 rounded-2xl p-4 text-xs leading-relaxed space-y-2">
-        <div class="font-bold text-amber-600 dark:text-amber-400">خاصك تشغل كود SQL مرة وحدة فـ Supabase باش يبانو لك الحسابات</div>
-        <div id="usersErrorMsg" class="muted" dir="ltr"></div>
-        <button id="goToSqlBtn" type="button" class="btn-accent px-3.5 py-2 rounded-xl text-xs font-bold">فتح كود SQL ونسخه</button>
-      </div>
-
-      <div id="usersList" class="space-y-3"></div>
-      <div id="usersEmpty" class="hidden surface border rounded-2xl p-8 text-center text-xs muted">
-        ما كاين حتى حساب مطابق للبحث دابا.
-      </div>
-    </section>
-
-    <!-- TAB 2: CUSTOM FEATURES MANAGER -->
-    <section id="tab-features" class="hidden space-y-3">
-      <div class="surface border rounded-2xl p-4 space-y-3">
-        <div>
-          <h2 class="text-sm font-bold">زيد ميزة جديدة للتطبيق</h2>
-          <p class="text-[11px] muted mt-0.5">أي ميزة كتزيدها هنا كتبان مباشرة كمفتاح تشغيل/إيقاف تحت كل حساب</p>
-        </div>
-        <form id="addFeatureForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="newFeatKey" type="text" dir="ltr" required placeholder="مفتاح بالإنجليزية (مثال: gold_theme)" class="input border rounded-xl px-3 py-2 text-xs text-left" />
-          <input id="newFeatLabel" type="text" required placeholder="الاسم (مثال: ثيم ذهبي)" class="input border rounded-xl px-3 py-2 text-xs" />
-          <button type="submit" class="btn-accent rounded-xl py-2 px-4 text-xs font-bold">+ زيادة الميزة</button>
-        </form>
-      </div>
-      <div id="featuresCatalogList" class="surface border rounded-2xl divide-y" style="border-color: var(--border)"></div>
-    </section>
-
-    <!-- TAB 3: SUPABASE SQL SETUP -->
-    <section id="tab-sql" class="hidden space-y-3">
-      <div class="surface border rounded-2xl p-4 space-y-3">
-        <div class="flex items-start justify-between gap-2">
+    <!-- VIEW 1: OVERVIEW & ANALYTICS -->
+    <main id="view-overview" class="space-y-3.5">
+      <section class="hero-grad text-white rounded-3xl p-4 sm:p-5 shadow-md space-y-3">
+        <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold">كود إعداد قاعدة بيانات الأدمن (مرة وحدة)</h2>
-            <p class="text-[11px] muted mt-0.5">نسخ هاد الكود وحطو فـ Supabase → SQL Editor، بدّل <code dir="ltr">your-email@gmail.com</code> بـ Gmail ديالك وضغط Run.</p>
+            <div class="text-[11px] text-white/80">إجمالي حسابات مصروفي</div>
+            <div id="kpiTotalBig" class="text-3xl font-bold tabular-nums mt-0.5">0</div>
           </div>
-          <button id="copySqlBtn" type="button" class="btn-accent px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">نسخ SQL</button>
+          <div class="text-left">
+            <div id="kpiGrowthBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold">
+              <span>+0 جداد</span>
+            </div>
+            <div id="lastRefreshLabel" class="text-[10px] text-white/70 mt-1">آخر تحديث الآن</div>
+          </div>
         </div>
-        <pre id="sqlCode" dir="ltr" class="surface-2 border rounded-2xl p-3.5 text-[11px] leading-relaxed overflow-x-auto text-left font-mono select-all"></pre>
+        <div class="grid grid-cols-3 gap-2 text-center pt-1">
+          <div class="bg-black/15 rounded-2xl py-2.5 px-2">
+            <div id="kpiActive7" class="text-lg font-bold tabular-nums">0</div>
+            <div class="text-[10px] text-white/80">نشطين (7 أيام)</div>
+          </div>
+          <div class="bg-black/15 rounded-2xl py-2.5 px-2">
+            <div id="kpiSynced" class="text-lg font-bold tabular-nums">0</div>
+            <div class="text-[10px] text-white/80">سحابي</div>
+          </div>
+          <div class="bg-black/15 rounded-2xl py-2.5 px-2">
+            <div id="kpiVip" class="text-lg font-bold tabular-nums">0</div>
+            <div class="text-[10px] text-white/80">VIP / Pro</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Action Grid -->
+      <section class="grid grid-cols-3 gap-2">
+        <button type="button" data-jump="users" class="jump-btn surface border rounded-2xl p-3 text-center space-y-1.5 shadow-sm">
+          <span class="w-9 h-9 mx-auto rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <div class="text-[11px] font-bold">الحسابات</div>
+        </button>
+        <button type="button" data-jump="broadcast" class="jump-btn surface border rounded-2xl p-3 text-center space-y-1.5 shadow-sm">
+          <span class="w-9 h-9 mx-auto rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </span>
+          <div class="text-[11px] font-bold">إعلان عام</div>
+        </button>
+        <button id="quickExportBtn" type="button" class="surface border rounded-2xl p-3 text-center space-y-1.5 shadow-sm">
+          <span class="w-9 h-9 mx-auto rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </span>
+          <div class="text-[11px] font-bold">تصدير CSV</div>
+        </button>
+      </section>
+
+      <!-- Growth Chart -->
+      <section class="surface border rounded-3xl p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold">تطور التسجيلات الجديدة</h2>
+            <p class="text-[11px] muted">آخر 7 أيام</p>
+          </div>
+          <span id="blockedCountPill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-500">0 محظور</span>
+        </div>
+        <div class="relative h-48">
+          <canvas id="signupsChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Feature Adoption Breakdown -->
+      <section class="surface border rounded-3xl p-4 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">توزيع الميزات المفعّلة</h2>
+          <p class="text-[11px] muted">شحال من حساب شغّالة عندو كل ميزة دابا</p>
+        </div>
+        <div id="adoptionBars" class="space-y-2.5"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: USERS MANAGEMENT -->
+    <main id="view-users" class="hidden space-y-3">
+      <div class="surface border rounded-2xl p-2.5 space-y-2.5 shadow-sm">
+        <div class="relative">
+          <input id="searchInput" type="search" placeholder="قلب بالإيميل، الخطة، أو الملاحظة..." class="input border rounded-xl w-full pr-9 pl-3 py-2.5 text-xs font-medium" />
+          <svg class="w-4 h-4 muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <button data-filter="all" class="flt-btn btn-accent px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">الكل</button>
+          <button data-filter="vip" class="flt-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">VIP</button>
+          <button data-filter="pro" class="flt-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">Pro</button>
+          <button data-filter="synced" class="flt-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">سحابي</button>
+          <button data-filter="expiring" class="flt-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">قريب يسالي</button>
+          <button data-filter="blocked" class="flt-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">محظور</button>
+        </div>
       </div>
-    </section>
+
+      <div id="usersError" class="hidden surface border border-amber-400/50 bg-amber-500/10 rounded-2xl p-4 text-xs space-y-1">
+        <div class="font-bold text-amber-600 dark:text-amber-400">ما قدرناش نجيبو الحسابات — تأكد من صلاحية الأدمن</div>
+        <div id="usersErrorMsg" class="muted" dir="ltr"></div>
+      </div>
+
+      <div id="usersList" class="space-y-2.5"></div>
+      <div id="usersEmpty" class="hidden surface border rounded-2xl p-10 text-center text-xs muted">
+        ما كاين حتى حساب مطابق للبحث أو الفلتر.
+      </div>
+    </main>
+
+    <!-- VIEW 3: BROADCAST & MAINTENANCE -->
+    <main id="view-broadcast" class="hidden space-y-3.5">
+      <!-- Live Preview Card -->
+      <section class="surface border rounded-3xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold">إعلان داخل التطبيق</h2>
+            <p class="text-[11px] muted">شريط كيبان لجميع المستخدمين فالشاشة الرئيسية</p>
+          </div>
+          <button id="bcToggle" type="button" class="toggle" aria-label="تفعيل الإعلان"></button>
+        </div>
+
+        <!-- Ready Templates -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" data-tpl="update" class="tpl-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">تحديث جديد</button>
+          <button type="button" data-tpl="vip" class="tpl-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">عرض VIP</button>
+          <button type="button" data-tpl="tip" class="tpl-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">نصيحة اليوم</button>
+        </div>
+
+        <input id="bcTitle" type="text" placeholder="عنوان الإعلان (مثال: تحديث جديد متوفر!)" class="input border rounded-xl w-full px-3.5 py-2.5 text-xs font-bold" />
+        <textarea id="bcMessage" rows="3" placeholder="كتب الرسالة اللي بغيتي تبان للمستخدمين..." class="input border rounded-xl w-full px-3.5 py-2.5 text-xs"></textarea>
+
+        <div class="grid grid-cols-2 gap-2">
+          <select id="bcStyle" class="input border rounded-xl px-3 py-2 text-xs font-bold">
+            <option value="info">لون أزرق (معلومات)</option>
+            <option value="success">لون أخضر (تحديث)</option>
+            <option value="vip">لون ذهبي (عرض VIP)</option>
+            <option value="warn">لون برتقالي (تنبيه)</option>
+          </select>
+          <input id="bcLink" type="url" dir="ltr" placeholder="رابط اختياري (https://...)" class="input border rounded-xl px-3 py-2 text-xs text-left" />
+        </div>
+
+        <!-- Live Phone Preview -->
+        <div class="pt-1">
+          <div class="text-[10px] font-bold muted mb-1.5">معاينة كيفاش غيبان للمستخدم:</div>
+          <div id="bcPreview" class="rounded-2xl p-3 border text-xs space-y-0.5 bg-sky-500/10 border-sky-400/40 text-sky-900 dark:text-sky-100">
+            <div id="bcPrevTitle" class="font-bold">عنوان الإعلان</div>
+            <div id="bcPrevMsg" class="text-[11px] opacity-85">الرسالة كتبان هنا بشكل أنيق فوق الرصيد.</div>
+          </div>
+        </div>
+
+        <button id="saveBroadcastBtn" type="button" class="btn-accent w-full py-2.5 rounded-xl text-xs font-bold">حفظ الإعدادات محلياً وفي السحابة</button>
+      </section>
+
+
+      <!-- Remote App Update (Mise à jour) Manager -->
+      <section class="surface border rounded-3xl p-4 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">نشر ميزاجور جديد للتطبيق</h2>
+          <p class="text-[11px] muted">ملي تزيد رقم الإصدار كيبان للمستخدمين شريط «ميزاجور جديد متوفر — تحديث» بلا ما يمسح والو</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="relVersion" type="text" dir="ltr" value="1.1" placeholder="1.2" class="input border rounded-xl px-3 py-2 text-xs font-bold text-center" />
+          <input id="relNote" type="text" placeholder="شنو الجديد؟ (مثال: تحسينات وميزات)" class="input border rounded-xl px-3 py-2 text-xs col-span-2" />
+        </div>
+        <button id="publishReleaseBtn" type="button" class="btn-accent w-full py-2.5 rounded-xl text-xs font-bold">نشر الميزاجور للجميع</button>
+      </section>
+
+      <!-- Maintenance Mode Card -->
+      <section class="surface border rounded-3xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-rose-600 dark:text-rose-400">وضع الصيانة</h2>
+            <p class="text-[11px] muted">إلا شعّلتيه كيبان للمستخدمين تنبيه بأن التطبيق قيد التحديث</p>
+          </div>
+          <button id="maintToggle" type="button" class="toggle danger" aria-label="تفعيل وضع الصيانة"></button>
+        </div>
+        <input id="maintMessage" type="text" value="كنحدّثو التطبيق دابا بميزات جديدة — رجع بعد دقائق." class="input border rounded-xl w-full px-3.5 py-2.5 text-xs" />
+        <button id="saveMaintBtn" type="button" class="surface-2 border w-full py-2.5 rounded-xl text-xs font-bold">حفظ حالة الصيانة</button>
+      </section>
+    </main>
+
+    <!-- VIEW 4: SETTINGS & CUSTOM FEATURES -->
+    <main id="view-settings" class="hidden space-y-3.5">
+      <!-- Add New Feature -->
+      <section class="surface border rounded-3xl p-4 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">إدارة الميزات المخصصة</h2>
+          <p class="text-[11px] muted">زيد أي ميزة جديدة وغتبان أوتوماتيكياً كمفتاح داخل كل حساب</p>
+        </div>
+        <form id="addFeatureForm" class="space-y-2">
+          <input id="newFeatLabel" type="text" required placeholder="اسم الميزة (مثال: ثيم ذهبي)" class="input border rounded-xl w-full px-3.5 py-2.5 text-xs" />
+          <input id="newFeatKey" type="text" dir="ltr" required placeholder="مفتاح إنجليزي (مثال: gold_theme)" class="input border rounded-xl w-full px-3.5 py-2.5 text-xs text-left" />
+          <button type="submit" class="btn-accent rounded-xl w-full py-2.5 text-xs font-bold">+ زيادة الميزة</button>
+        </form>
+        <div id="featuresCatalogList" class="divide-y rounded-2xl border overflow-hidden" style="border-color: var(--border)"></div>
+      </section>
+
+      <!-- Appearance & Tools -->
+      <section class="surface border rounded-3xl divide-y overflow-hidden shadow-sm" style="border-color: var(--border)">
+        <div class="p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold">الوضع الليلي</div>
+            <div class="text-[10px] muted">بدّل بين المظهر الفاتح والداكن</div>
+          </div>
+          <button id="darkSwitch" type="button" class="toggle" aria-label="الوضع الليلي"></button>
+        </div>
+        <button id="exportUsersCsvBtn" type="button" class="w-full p-4 flex items-center justify-between text-right hover:opacity-80">
+          <div>
+            <div class="text-xs font-bold">تصدير لائحة الحسابات (CSV)</div>
+            <div class="text-[10px] muted">ملف فيه الإيميل، الخطة، الحالة، وتاريخ الانتهاء</div>
+          </div>
+          <svg class="w-4 h-4 muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button id="logoutBtn" type="button" class="w-full p-4 flex items-center justify-between text-right text-rose-500 font-bold text-xs">
+          <span>تسجيل الخروج من لوحة الأدمن</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </section>
+    </main>
   </div>
 
-  <!-- SQL PREVIEW MODAL (FROM LOGIN SCREEN) -->
-  <div id="sqlModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4">
-    <div class="surface border rounded-3xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border)">
-        <h3 class="text-sm font-bold">كود SQL لإعداد الأدمن</h3>
-        <button id="closeSqlModal" type="button" class="text-xl muted px-1">×</button>
-      </div>
-      <div class="p-4 overflow-y-auto space-y-3">
-        <p class="text-xs muted leading-relaxed">بدّل <strong>your-email@gmail.com</strong> بـ Gmail ديالك اللي كتدخل به لـ مصروفي وشغل الكود فـ Supabase SQL Editor.</p>
-        <pre id="sqlCodeModal" dir="ltr" class="surface-2 border rounded-2xl p-3 text-[11px] overflow-x-auto text-left font-mono"></pre>
-      </div>
-      <div class="px-5 py-3 border-t flex justify-end gap-2" style="border-color: var(--border)">
-        <button id="copySqlModalBtn" type="button" class="btn-accent px-4 py-2 rounded-xl text-xs font-bold">نسخ الكود</button>
-      </div>
-    </div>
-  </div>
+  <!-- BOTTOM FROSTED GLASS NAV -->
+  <nav id="bottomNav" class="hidden grid grid-cols-4 gap-1">
+    <button type="button" data-view="overview" class="nav-btn active">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>نظرة عامة</span>
+    </button>
+    <button type="button" data-view="users" class="nav-btn">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>الحسابات</span>
+    </button>
+    <button type="button" data-view="broadcast" class="nav-btn">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>الإعلانات</span>
+    </button>
+    <button type="button" data-view="settings" class="nav-btn">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
 
   <script>
     const SUPABASE_URL = 'https://kksmctukyklmsybdjcaw.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_BKgoSW8YitF0ofCIJkNOMQ_LbnxlEgL';
 
+    const FEATURE_ICONS = {
+      vip: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+      savings_grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+      debts: '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+      notes: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+      cloud_sync: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+      csv_export: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      ai_tips: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"/>',
+      default: '<circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/>'
+    };
+
     const DEFAULT_FEATURES = [
-      { key: 'vip', label: 'حساب VIP / ميزات كاملة', desc: 'كيفتح كاع الميزات المتقدمة لهدا المستخدم' },
-      { key: 'savings_grid', label: 'جدول مربعات التوفير', desc: 'تحدي المربعات العشوائية للتوفير' },
+      { key: 'vip', label: 'VIP (بادج ذهبي)', desc: 'كيبان له بادج ذهبي مميز فالتطبيق' },
+      { key: 'savings_grid', label: 'مربعات التوفير', desc: 'تحدّي الأرقام العشوائية' },
       { key: 'debts', label: 'دفتر الديون والسلف', desc: 'تتبع شكون كتسال وشكون كيسالك' },
-      { key: 'notes', label: 'مذكرة وملاحظات', desc: 'الدفتر المسطّر المتعدد الصفحات' },
-      { key: 'cloud_sync', label: 'المزامنة السحابية', desc: 'رفع وسحب البيانات مع Supabase' },
-      { key: 'csv_export', label: 'تصدير CSV', desc: 'تحميل جدول المصاريف' },
-      { key: 'ai_tips', label: 'نصائح ذكية للتوفير', desc: 'قسم النصائح داخل الإعدادات' }
+      { key: 'notes', label: 'دفتر الملاحظات', desc: 'الصفحة المسطّرة المتعددة' },
+      { key: 'cloud_sync', label: 'المزامنة السحابية', desc: 'حفظ البيانات فـ Supabase' },
+      { key: 'csv_export', label: 'تحميل CSV', desc: 'تصدير جدول المصاريف' },
+      { key: 'ai_tips', label: 'نصائح التوفير', desc: 'قسم النصائح فالإعدادات' }
     ];
 
-    const SETUP_SQL = `-- 1. جدول الميزات الخاصة بكل مستخدم وصلاحية الأدمن
-create table if not exists public.masroufi_user_features (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  email text,
-  is_admin boolean not null default false,
-  features jsonb not null default '{"vip":false,"savings_grid":true,"debts":true,"notes":true,"cloud_sync":true,"csv_export":true,"ai_tips":true}'::jsonb,
-  note text not null default '',
-  updated_at timestamptz not null default now()
-);
-
-alter table public.masroufi_user_features enable row level security;
-
--- 2. دالة التحقق واش المستخدم هو الأدمن
-create or replace function public.is_masroufi_admin()
-returns boolean language sql security definer stable as $$
-  select exists (
-    select 1 from public.masroufi_user_features
-    where user_id = auth.uid() and is_admin = true
-  );
-$$;
-
--- 3. الصلاحيات (المستخدم يقرأ ميزاتو فقط، والأدمن يتحكم فالكل)
-drop policy if exists "Read own features" on public.masroufi_user_features;
-create policy "Read own features" on public.masroufi_user_features
-  for select using (auth.uid() = user_id or public.is_masroufi_admin());
-
-drop policy if exists "Admin manage features" on public.masroufi_user_features;
-create policy "Admin manage features" on public.masroufi_user_features
-  for all using (public.is_masroufi_admin()) with check (public.is_masroufi_admin());
-
--- 4. دالة تجيب لائحة كل الحسابات للأدمن فقط
-create or replace function public.admin_list_users()
-returns table (
-  user_id uuid,
-  email text,
-  created_at timestamptz,
-  last_sign_in_at timestamptz,
-  has_cloud_data boolean,
-  cloud_updated_at timestamptz,
-  is_admin boolean,
-  features jsonb,
-  note text
-) language plpgsql security definer as $$
-begin
-  if not public.is_masroufi_admin() then
-    raise exception 'غير مسموح — خاص بحساب الأدمن فقط';
-  end if;
-  return query
-  select
-    u.id,
-    u.email::text,
-    u.created_at,
-    u.last_sign_in_at,
-    (d.user_id is not null) as has_cloud_data,
-    d.updated_at as cloud_updated_at,
-    coalesce(f.is_admin, false) as is_admin,
-    coalesce(f.features, '{"vip":false,"savings_grid":true,"debts":true,"notes":true,"cloud_sync":true,"csv_export":true,"ai_tips":true}'::jsonb) as features,
-    coalesce(f.note, '') as note
-  from auth.users u
-  left join public.masroufi_data d on d.user_id = u.id
-  left join public.masroufi_user_features f on f.user_id = u.id
-  order by u.created_at desc;
-end;
-$$;
-
--- 5. عيّن الإيميل ديالك كأدمن (بدّل الإيميل بالإيميل ديالك!)
-insert into public.masroufi_user_features (user_id, email, is_admin)
-select id, email, true from auth.users where email = 'your-email@gmail.com'
-on conflict (user_id) do update set is_admin = true, email = excluded.email;`;
-
-    document.getElementById('sqlCode').textContent = SETUP_SQL;
-    document.getElementById('sqlCodeModal').textContent = SETUP_SQL;
+    const VIEW_TITLES = {
+      overview: 'نظرة عامة',
+      users: 'إدارة الحسابات',
+      broadcast: 'الإعلانات والصيانة',
+      settings: 'الإعدادات والميزات'
+    };
 
     let sb = null;
-    try {
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    } catch (e) {}
+    try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) {}
 
     let currentUser = null;
     let allUsers = [];
     let currentFilter = 'all';
-    let customFeatures = loadCustomFeatures();
+    let expandedUid = null;
+    let signupsChart = null;
+    let customFeatures = loadJSON('masroufi_admin_features_v1', []);
+    let appConfig = loadJSON('masroufi_admin_config_v1', {
+      broadcastOn: false,
+      bcTitle: '',
+      bcMessage: '',
+      bcStyle: 'info',
+      bcLink: '',
+      maintOn: false,
+      maintMessage: 'كنحدّثو التطبيق دابا بميزات جديدة — رجع بعد دقائق.'
+    });
 
-    function loadCustomFeatures() {
-      try {
-        const raw = localStorage.getItem('masroufi_admin_features_v1');
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return [];
+    function loadJSON(key, fallback) {
+      try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch (e) { return fallback; }
     }
-    function saveCustomFeatures() {
-      try { localStorage.setItem('masroufi_admin_features_v1', JSON.stringify(customFeatures)); } catch (e) {}
+    function saveJSON(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
     }
-    function getAllFeatures() {
-      return [...DEFAULT_FEATURES, ...customFeatures];
+    function getAllFeatures() { return [...DEFAULT_FEATURES, ...customFeatures]; }
+    function getFeatIcon(key) {
+      return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${FEATURE_ICONS[key] || FEATURE_ICONS.default}</svg>`;
     }
-
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('opacity-0', 'pointer-events-none');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2600);
+      showToast._t = setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2200);
     }
-
     function copyText(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast('تم النسخ بنجاح')).catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('تم النسخ ✓')).catch(() => fallbackCopy(text));
+      } else fallbackCopy(text);
     }
     function fallbackCopy(text) {
       const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); showToast('تم النسخ بنجاح'); } catch (e) {}
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('تم النسخ ✓'); } catch (e) {}
       document.body.removeChild(ta);
     }
-
     function fmtDate(iso) {
       if (!iso) return '—';
-      try {
-        return new Date(iso).toLocaleDateString('fr-MA', { day: '2-digit', month: '2-digit', year: 'numeric' });
-      } catch (e) { return '—'; }
+      try { return new Date(iso).toLocaleDateString('fr-MA', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return '—'; }
     }
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const diff = (new Date(dateStr + 'T23:59:59').getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+      return Math.ceil(diff);
+    }
 
     // Theme
-    if (localStorage.getItem('masroufi_admin_dark') === '1') {
-      document.documentElement.classList.add('dark');
-    }
-    document.getElementById('themeBtn').addEventListener('click', () => {
+    const applyDarkUI = () => {
+      const on = document.documentElement.classList.contains('dark');
+      document.getElementById('darkSwitch').classList.toggle('on', on);
+      if (signupsChart) renderSignupsChart();
+    };
+    if (localStorage.getItem('masroufi_admin_dark') === '1') document.documentElement.classList.add('dark');
+    applyDarkUI();
+    document.getElementById('darkSwitch').addEventListener('click', () => {
       const isDark = document.documentElement.classList.toggle('dark');
       try { localStorage.setItem('masroufi_admin_dark', isDark ? '1' : '0'); } catch (e) {}
+      applyDarkUI();
     });
 
-    // SQL Copy & Modal
-    document.getElementById('copySqlBtn').addEventListener('click', () => copyText(SETUP_SQL));
-    document.getElementById('copySqlModalBtn').addEventListener('click', () => copyText(SETUP_SQL));
-    document.getElementById('openSqlFromLogin').addEventListener('click', () => {
-      const m = document.getElementById('sqlModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    });
-    document.getElementById('closeSqlModal').addEventListener('click', () => {
-      const m = document.getElementById('sqlModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    });
-
-    // Tabs
-    function switchTab(name) {
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        const active = b.dataset.tab === name;
-        b.className = active
-          ? 'tab-btn btn-accent px-4 py-2 rounded-xl text-xs font-bold shrink-0'
-          : 'tab-btn surface border px-4 py-2 rounded-xl text-xs font-bold shrink-0';
+    // Navigation
+    function switchView(name) {
+      ['overview', 'users', 'broadcast', 'settings'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
       });
-      ['users', 'features', 'sql'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      document.querySelectorAll('#bottomNav .nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === name);
       });
-      if (name === 'features') renderFeaturesCatalog();
+      document.getElementById('pageTitle').textContent = VIEW_TITLES[name] || 'مركز التحكم';
+      if (name === 'overview') { renderSignupsChart(); renderAdoptionBars(); }
+      if (name === 'settings') renderFeaturesCatalog();
+      if (name === 'broadcast') renderBroadcastUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-    document.getElementById('goToSqlBtn').addEventListener('click', () => switchTab('sql'));
+    document.querySelectorAll('#bottomNav .nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+    document.querySelectorAll('.jump-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.jump)));
 
     // Filters
     document.querySelectorAll('.flt-btn').forEach(b => {
@@ -448,55 +557,165 @@ on conflict (user_id) do update set is_admin = true, email = excluded.email;`;
         document.querySelectorAll('.flt-btn').forEach(x => {
           const active = x.dataset.filter === currentFilter;
           x.className = active
-            ? 'flt-btn btn-accent px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0'
-            : 'flt-btn surface-2 border px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0';
+            ? 'flt-btn btn-accent px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0'
+            : 'flt-btn surface-2 border px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0';
         });
         renderUsers();
       });
     });
     document.getElementById('searchInput').addEventListener('input', renderUsers);
 
-    // Load Users from Supabase RPC
+    // Load Users
     async function loadUsers() {
       if (!sb || !currentUser) return;
       const errBox = document.getElementById('usersError');
-      const errMsg = document.getElementById('usersErrorMsg');
       errBox.classList.add('hidden');
-
       const { data, error } = await sb.rpc('admin_list_users');
       if (error) {
-        errMsg.textContent = error.message || '';
+        document.getElementById('usersErrorMsg').textContent = error.message || '';
         errBox.classList.remove('hidden');
         allUsers = [];
-        renderUsers();
-        return;
+      } else {
+        allUsers = Array.isArray(data) ? data : [];
+        if (allUsers.length === 1 && !expandedUid) expandedUid = allUsers[0].user_id;
+        // Pull admin's saved global config from their own note? Keep it separate via localStorage + broadcast key inside admin's features row
+        const adminRow = allUsers.find(u => u.user_id === currentUser.id);
+        if (adminRow?.features?._admin_config) {
+          appConfig = { ...appConfig, ...adminRow.features._admin_config };
+          saveJSON('masroufi_admin_config_v1', appConfig);
+        }
       }
-      allUsers = Array.isArray(data) ? data : [];
+      document.getElementById('lastRefreshLabel').textContent = 'تحديث: ' + new Date().toLocaleTimeString('fr-MA', { hour: '2-digit', minute: '2-digit' });
+      updateHeaderStatus();
       updateKPIs();
+      renderSignupsChart();
+      renderAdoptionBars();
       renderUsers();
+    }
+
+    function updateHeaderStatus() {
+      const pill = document.getElementById('liveStatusPill');
+      if (appConfig.maintOn) {
+        pill.className = 'px-2 py-1 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-500 flex items-center gap-1';
+        pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>صيانة</span>';
+      } else if (appConfig.broadcastOn) {
+        pill.className = 'px-2 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center gap-1';
+        pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>إعلان نشط</span>';
+      } else {
+        pill.className = 'px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center gap-1';
+        pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>مباشر</span>';
+      }
+    }
+
+    function getUserPlan(u) {
+      const f = u.features || {};
+      if (f.plan === 'vip' || f.vip) return 'vip';
+      if (f.plan === 'pro') return 'pro';
+      return 'free';
     }
 
     function updateKPIs() {
       const now = Date.now();
       const weekMs = 7 * 24 * 60 * 60 * 1000;
-      document.getElementById('kpiTotal').textContent = allUsers.length;
-      document.getElementById('kpiActive7').textContent = allUsers.filter(u => u.last_sign_in_at && (now - new Date(u.last_sign_in_at).getTime()) < weekMs).length;
-      document.getElementById('kpiSynced').textContent = allUsers.filter(u => u.has_cloud_data).length;
-      document.getElementById('kpiVip').textContent = allUsers.filter(u => u.features && u.features.vip).length;
+      const new7 = allUsers.filter(u => u.created_at && (now - new Date(u.created_at).getTime()) < weekMs).length;
+      const active7 = allUsers.filter(u => u.last_sign_in_at && (now - new Date(u.last_sign_in_at).getTime()) < weekMs).length;
+      const synced = allUsers.filter(u => u.has_cloud_data).length;
+      const vipPro = allUsers.filter(u => getUserPlan(u) !== 'free').length;
+      const blocked = allUsers.filter(u => u.features && u.features.blocked).length;
+
+      document.getElementById('kpiTotalBig').textContent = allUsers.length;
+      document.getElementById('kpiGrowthBadge').textContent = `+${new7} هاد الأسبوع`;
+      document.getElementById('kpiActive7').textContent = active7;
+      document.getElementById('kpiSynced').textContent = synced;
+      document.getElementById('kpiVip').textContent = vipPro;
+      const bPill = document.getElementById('blockedCountPill');
+      if (blocked > 0) {
+        bPill.textContent = `${blocked} محظور`;
+        bPill.classList.remove('hidden');
+      } else bPill.classList.add('hidden');
+    }
+
+    function renderSignupsChart() {
+      if (typeof Chart === 'undefined') return;
+      const canvas = document.getElementById('signupsChart');
+      if (!canvas) return;
+      const labels = [];
+      const counts = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        labels.push(d.toLocaleDateString('fr-MA', { day: '2-digit', month: '2-digit' }));
+        counts.push(allUsers.filter(u => u.created_at && u.created_at.slice(0, 10) === key).length);
+      }
+      if (signupsChart) signupsChart.destroy();
+      const isDark = document.documentElement.classList.contains('dark');
+      signupsChart = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'حسابات جديدة',
+            data: counts,
+            backgroundColor: isDark ? 'rgba(16,185,129,0.75)' : 'rgba(5,150,105,0.85)',
+            borderRadius: 10,
+            maxBarThickness: 28
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0, color: isDark ? '#94a3b8' : '#64748b' }, grid: { color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' } },
+            x: { ticks: { color: isDark ? '#94a3b8' : '#64748b', font: { size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderAdoptionBars() {
+      const box = document.getElementById('adoptionBars');
+      const total = Math.max(allUsers.length, 1);
+      box.innerHTML = getAllFeatures().map(ft => {
+        const count = allUsers.filter(u => {
+          const f = u.features || {};
+          return ft.key === 'vip' ? !!f.vip : (f[ft.key] !== false);
+        }).length;
+        const pct = Math.round((count / total) * 100);
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold flex items-center gap-1.5">
+                <span class="text-emerald-600 dark:text-emerald-400">${getFeatIcon(ft.key)}</span>
+                <span>${esc(ft.label)}</span>
+              </span>
+              <span class="muted tabular-nums text-[11px] font-bold">${count}/${allUsers.length} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full surface-2 overflow-hidden">
+              <div class="h-full rounded-full hero-grad transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function renderUsers() {
       const list = document.getElementById('usersList');
       const empty = document.getElementById('usersEmpty');
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const now = Date.now();
-      const weekMs = 7 * 24 * 60 * 60 * 1000;
 
       const filtered = allUsers.filter(u => {
-        if (q && !(String(u.email || '').toLowerCase().includes(q) || String(u.note || '').toLowerCase().includes(q))) return false;
+        const f = u.features || {};
+        const plan = getUserPlan(u);
+        if (q && !(String(u.email || '').toLowerCase().includes(q) || String(u.note || '').toLowerCase().includes(q) || plan.includes(q))) return false;
+        if (currentFilter === 'vip' && plan !== 'vip') return false;
+        if (currentFilter === 'pro' && plan !== 'pro') return false;
         if (currentFilter === 'synced' && !u.has_cloud_data) return false;
-        if (currentFilter === 'vip' && !(u.features && u.features.vip)) return false;
-        if (currentFilter === 'recent' && !(u.created_at && (now - new Date(u.created_at).getTime()) < weekMs)) return false;
+        if (currentFilter === 'blocked' && !f.blocked) return false;
+        if (currentFilter === 'expiring') {
+          const d = daysUntil(f.vip_until);
+          if (d === null || d > 7) return false;
+        }
         return true;
       });
 
@@ -510,124 +729,277 @@ on conflict (user_id) do update set is_admin = true, email = excluded.email;`;
 
       list.innerHTML = filtered.map(u => {
         const f = u.features || {};
-        const isVip = !!f.vip;
+        const plan = getUserPlan(u);
+        const isBlocked = !!f.blocked;
+        const isOpen = expandedUid === u.user_id;
+        const initial = (String(u.email || '?').trim()[0] || '?').toUpperCase();
+        const expDays = daysUntil(f.vip_until);
+        const activeCount = feats.filter(ft => ft.key === 'vip' ? !!f.vip : (f[ft.key] !== false)).length;
+
+        const planBadge = plan === 'vip'
+          ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-600 dark:text-amber-400">VIP</span>'
+          : (plan === 'pro'
+            ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400">Pro</span>'
+            : '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md surface-2 muted">مجاني</span>');
+
         return `
-        <article class="surface border rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
+        <article class="surface border rounded-3xl shadow-sm overflow-hidden ${isBlocked ? 'opacity-75 border-rose-400/50' : ''}">
+          <!-- Compact Summary Row -->
+          <div data-toggle-card="${u.user_id}" class="card-head p-3.5 flex items-center gap-3 cursor-pointer select-none">
+            <div class="w-11 h-11 rounded-2xl ${isBlocked ? 'bg-rose-500/15 text-rose-500' : 'hero-grad text-white'} font-bold text-base flex items-center justify-center shrink-0">
+              ${esc(initial)}
+            </div>
+            <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-sm font-bold truncate" dir="ltr">${esc(u.email || 'بدون إيميل')}</span>
-                ${u.is_admin ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">أدمن</span>' : ''}
-                ${isVip ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">VIP</span>' : ''}
-                ${u.has_cloud_data ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">متزامن</span>' : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full surface-2 muted">بلا سحابة</span>'}
+                <span class="text-xs sm:text-sm font-bold truncate" dir="ltr">${esc(u.email || 'بدون إيميل')}</span>
+                ${u.is_admin ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">أدمن</span>' : ''}
+                ${planBadge}
+                ${isBlocked ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-500">محظور</span>' : ''}
               </div>
-              <div class="text-[11px] muted mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-                <span>تسجل: ${fmtDate(u.created_at)}</span>
-                <span>آخر دخول: ${fmtDate(u.last_sign_in_at)}</span>
+              <div class="flex items-center gap-2 mt-1 text-[10px] muted flex-wrap">
+                <span>${fmtDate(u.created_at)}</span>
+                <span>•</span>
+                <span class="${u.has_cloud_data ? 'text-emerald-600 dark:text-emerald-400 font-bold' : ''}">${u.has_cloud_data ? 'سحابي' : 'محلي'}</span>
+                <span>•</span>
+                <span class="font-bold tabular-nums">${activeCount}/${feats.length} ميزات</span>
+                ${expDays !== null ? `<span>•</span><span class="${expDays < 0 ? 'text-rose-500 font-bold' : (expDays <= 7 ? 'text-amber-500 font-bold' : '')}">${expDays < 0 ? 'انتهى VIP' : `باقي ${expDays} يوم`}</span>` : ''}
               </div>
             </div>
+            <svg class="w-5 h-5 muted chev shrink-0 ${isOpen ? 'open' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t" style="border-color: var(--border)">
-            ${feats.map(ft => {
-              const on = ft.key === 'vip' ? !!f[ft.key] : (f[ft.key] !== false);
-              return `
-                <div class="surface-2 border rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="text-xs font-bold truncate">${esc(ft.label)}</div>
-                    <div class="text-[10px] muted truncate">${esc(ft.desc || ft.key)}</div>
-                  </div>
-                  <button type="button" data-uid="${u.user_id}" data-fkey="${esc(ft.key)}" data-on="${on ? '1' : '0'}" class="feat-toggle toggle ${on ? 'on' : ''}" aria-label="${esc(ft.label)}"></button>
-                </div>
-              `;
-            }).join('')}
-          </div>
+          <!-- Expanded Control Panel -->
+          <div class="${isOpen ? '' : 'hidden'} px-3.5 pb-4 pt-3 border-t space-y-3" style="border-color: var(--border)">
+            <!-- Plan Switcher -->
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold muted">خطة الحساب</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${['free', 'pro', 'vip'].map(p => {
+                  const lbl = p === 'free' ? 'مجاني' : (p === 'pro' ? 'Pro' : 'VIP');
+                  const act = plan === p;
+                  return `<button type="button" data-plan="${p}" data-uid="${u.user_id}" class="plan-btn py-2 rounded-xl text-xs font-bold border transition ${act ? 'btn-accent border-transparent' : 'surface-2 muted'}">${lbl}</button>`;
+                }).join('')}
+              </div>
+            </div>
 
-          <div class="flex gap-2 pt-1">
-            <input type="text" data-note-uid="${u.user_id}" value="${esc(u.note)}" placeholder="ملاحظة خاصة على هاد المستخدم..." class="note-inp input border rounded-xl px-3 py-2 text-xs flex-1" />
-            <button type="button" data-save-note="${u.user_id}" class="save-note-btn btn-accent px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">حفظ</button>
+            <!-- VIP Expiry & Block -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="surface-2 border rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <label class="text-[11px] font-bold shrink-0">انتهاء الاشتراك</label>
+                <input type="date" data-exp-uid="${u.user_id}" value="${esc(f.vip_until || '')}" class="exp-inp bg-transparent text-xs font-bold text-left focus:outline-none" dir="ltr" />
+              </div>
+              <div class="surface-2 border rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-rose-500">حظر الحساب</span>
+                <button type="button" data-uid="${u.user_id}" data-fkey="blocked" data-on="${isBlocked ? '1' : '0'}" class="feat-toggle toggle danger ${isBlocked ? 'on' : ''}" aria-label="حظر"></button>
+              </div>
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="flex gap-1.5">
+              <button type="button" data-preset="all" data-uid="${u.user_id}" class="preset-btn flex-1 py-2 rounded-xl text-[11px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">فتح كلشي</button>
+              <button type="button" data-preset="basic" data-uid="${u.user_id}" class="preset-btn flex-1 py-2 rounded-xl text-[11px] font-bold surface-2 border muted">الأساسي فقط</button>
+              <button type="button" data-copy-email="${esc(u.email || '')}" class="copy-email-btn py-2 px-3 rounded-xl text-[11px] font-bold surface-2 border">نسخ</button>
+            </div>
+
+            <!-- Individual Feature Toggles -->
+            <div class="space-y-1.5">
+              ${feats.map(ft => {
+                const on = ft.key === 'vip' ? !!f.vip : (f[ft.key] !== false);
+                return `
+                  <div class="surface-2 border rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-xl ${on ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'surface muted'} flex items-center justify-center shrink-0">${getFeatIcon(ft.key)}</span>
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold truncate">${esc(ft.label)}</div>
+                        <div class="text-[10px] muted truncate">${esc(ft.desc || ft.key)}</div>
+                      </div>
+                    </div>
+                    <button type="button" data-uid="${u.user_id}" data-fkey="${esc(ft.key)}" data-on="${on ? '1' : '0'}" class="feat-toggle toggle ${ft.key === 'vip' ? 'amber' : ''} ${on ? 'on' : ''}" aria-label="${esc(ft.label)}"></button>
+                  </div>`;
+              }).join('')}
+            </div>
+
+            <!-- Private Note -->
+            <div class="flex gap-1.5 pt-1">
+              <input type="text" data-note-uid="${u.user_id}" value="${esc(u.note)}" placeholder="ملاحظة خاصة لك على هاد الحساب..." class="note-inp input border rounded-xl px-3 py-2.5 text-xs flex-1" />
+              <button type="button" data-save-note="${u.user_id}" class="save-note-btn btn-accent px-4 py-2.5 rounded-xl text-xs font-bold shrink-0">حفظ</button>
+            </div>
           </div>
         </article>`;
       }).join('');
 
-      list.querySelectorAll('.feat-toggle').forEach(btn => {
-        btn.addEventListener('click', () => toggleUserFeature(btn.dataset.uid, btn.dataset.fkey, btn.dataset.on !== '1'));
-      });
-      list.querySelectorAll('.save-note-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const inp = list.querySelector(`.note-inp[data-note-uid="${btn.dataset.saveNote}"]`);
-          saveUserNote(btn.dataset.saveNote, inp ? inp.value : '');
-        });
-      });
+      list.querySelectorAll('.card-head').forEach(h => h.addEventListener('click', () => {
+        expandedUid = (expandedUid === h.dataset.toggleCard) ? null : h.dataset.toggleCard;
+        renderUsers();
+      }));
+      list.querySelectorAll('.plan-btn').forEach(b => b.addEventListener('click', () => setUserPlan(b.dataset.uid, b.dataset.plan)));
+      list.querySelectorAll('.exp-inp').forEach(inp => inp.addEventListener('change', () => setUserExpiry(inp.dataset.expUid, inp.value)));
+      list.querySelectorAll('.copy-email-btn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); copyText(b.dataset.copyEmail); }));
+      list.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.uid, b.dataset.preset)));
+      list.querySelectorAll('.feat-toggle').forEach(b => b.addEventListener('click', () => toggleUserFeature(b.dataset.uid, b.dataset.fkey, b.dataset.on !== '1')));
+      list.querySelectorAll('.save-note-btn').forEach(b => b.addEventListener('click', () => {
+        const inp = list.querySelector(`.note-inp[data-note-uid="${b.dataset.saveNote}"]`);
+        saveUserNote(b.dataset.saveNote, inp ? inp.value : '');
+      }));
     }
 
-    async function toggleUserFeature(userId, key, newVal) {
-      const user = allUsers.find(u => u.user_id === userId);
-      if (!user) return;
-      const updatedFeatures = { ...(user.features || {}), [key]: newVal };
-      user.features = updatedFeatures;
-      updateKPIs();
-      renderUsers();
-
+    async function persistUser(user, msg) {
       const { error } = await sb.from('masroufi_user_features').upsert({
-        user_id: userId,
-        email: user.email,
-        is_admin: !!user.is_admin,
-        features: updatedFeatures,
-        note: user.note || '',
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id' });
-
-      if (error) {
-        showToast('خطأ فالحفظ: ' + (error.message || ''));
-        loadUsers();
-      } else {
-        showToast(newVal ? 'تفعّلات الميزة بنجاح' : 'توقفات الميزة');
-      }
-    }
-
-    async function saveUserNote(userId, note) {
-      const user = allUsers.find(u => u.user_id === userId);
-      if (!user) return;
-      user.note = note;
-      const { error } = await sb.from('masroufi_user_features').upsert({
-        user_id: userId,
+        user_id: user.user_id,
         email: user.email,
         is_admin: !!user.is_admin,
         features: user.features || {},
-        note,
+        note: user.note || '',
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' });
-      if (error) showToast('خطأ فحفظ الملاحظة: ' + (error.message || ''));
-      else showToast('تحفظات الملاحظة');
+      if (error) { showToast('خطأ فالحفظ: ' + (error.message || '')); loadUsers(); }
+      else showToast(msg);
     }
+
+    function setUserPlan(userId, plan) {
+      const user = allUsers.find(u => u.user_id === userId);
+      if (!user) return;
+      const next = { ...(user.features || {}), plan, vip: plan === 'vip' };
+      if (plan === 'vip' || plan === 'pro') {
+        getAllFeatures().forEach(ft => { if (ft.key !== 'vip') next[ft.key] = true; });
+      }
+      user.features = next;
+      updateKPIs(); renderAdoptionBars(); renderUsers();
+      persistUser(user, `تبدلات الخطة لـ ${plan.toUpperCase()} ✓`);
+    }
+
+    function setUserExpiry(userId, dateVal) {
+      const user = allUsers.find(u => u.user_id === userId);
+      if (!user) return;
+      user.features = { ...(user.features || {}), vip_until: dateVal || '' };
+      renderUsers();
+      persistUser(user, 'تحفظ تاريخ الانتهاء ✓');
+    }
+
+    function applyPreset(userId, preset) {
+      const user = allUsers.find(u => u.user_id === userId);
+      if (!user) return;
+      const next = { ...(user.features || {}) };
+      getAllFeatures().forEach(ft => { next[ft.key] = preset === 'all' ? true : ['cloud_sync', 'csv_export'].includes(ft.key); });
+      if (preset === 'all') next.plan = 'vip';
+      else next.plan = 'free';
+      user.features = next;
+      updateKPIs(); renderAdoptionBars(); renderUsers();
+      persistUser(user, preset === 'all' ? 'تفعّلو كاع الميزات ✓' : 'الأساسية فقط ✓');
+    }
+
+    function toggleUserFeature(userId, key, newVal) {
+      const user = allUsers.find(u => u.user_id === userId);
+      if (!user) return;
+      const next = { ...(user.features || {}), [key]: newVal };
+      if (key === 'vip') next.plan = newVal ? 'vip' : 'free';
+      user.features = next;
+      updateKPIs(); renderAdoptionBars(); renderUsers();
+      persistUser(user, key === 'blocked' ? (newVal ? 'تم حظر الحساب' : 'تم إلغاء الحظر') : (newVal ? 'تفعّلات الميزة ✓' : 'توقفات الميزة'));
+    }
+
+    function saveUserNote(userId, note) {
+      const user = allUsers.find(u => u.user_id === userId);
+      if (!user) return;
+      user.note = note;
+      persistUser(user, 'تحفظات الملاحظة ✓');
+    }
+
+    // Broadcast & Maintenance UI
+    function renderBroadcastUI() {
+      document.getElementById('bcToggle').classList.toggle('on', !!appConfig.broadcastOn);
+      document.getElementById('bcTitle').value = appConfig.bcTitle || '';
+      document.getElementById('bcMessage').value = appConfig.bcMessage || '';
+      document.getElementById('bcStyle').value = appConfig.bcStyle || 'info';
+      document.getElementById('bcLink').value = appConfig.bcLink || '';
+      document.getElementById('maintToggle').classList.toggle('on', !!appConfig.maintOn);
+      document.getElementById('maintMessage').value = appConfig.maintMessage || '';
+      document.getElementById('relVersion').value = appConfig.appVersion || '1.1';
+      document.getElementById('relNote').value = appConfig.releaseNote || '';
+      updateBroadcastPreview();
+    }
+
+    function updateBroadcastPreview() {
+      const style = document.getElementById('bcStyle').value;
+      const box = document.getElementById('bcPreview');
+      const cls = {
+        info: 'rounded-2xl p-3 border text-xs space-y-0.5 bg-sky-500/10 border-sky-400/40 text-sky-900 dark:text-sky-100',
+        success: 'rounded-2xl p-3 border text-xs space-y-0.5 bg-emerald-500/10 border-emerald-400/40 text-emerald-900 dark:text-emerald-100',
+        vip: 'rounded-2xl p-3 border text-xs space-y-0.5 bg-amber-500/15 border-amber-400/50 text-amber-900 dark:text-amber-100',
+        warn: 'rounded-2xl p-3 border text-xs space-y-0.5 bg-orange-500/15 border-orange-400/50 text-orange-900 dark:text-orange-100'
+      };
+      box.className = cls[style] || cls.info;
+      document.getElementById('bcPrevTitle').textContent = document.getElementById('bcTitle').value || 'عنوان الإعلان';
+      document.getElementById('bcPrevMsg').textContent = document.getElementById('bcMessage').value || 'الرسالة كتبان هنا بشكل أنيق فوق الرصيد.';
+    }
+
+    document.getElementById('bcToggle').addEventListener('click', () => { appConfig.broadcastOn = !appConfig.broadcastOn; document.getElementById('bcToggle').classList.toggle('on', appConfig.broadcastOn); updateHeaderStatus(); });
+    document.getElementById('maintToggle').addEventListener('click', () => { appConfig.maintOn = !appConfig.maintOn; document.getElementById('maintToggle').classList.toggle('on', appConfig.maintOn); updateHeaderStatus(); });
+    ['bcTitle', 'bcMessage', 'bcStyle'].forEach(id => document.getElementById(id).addEventListener('input', updateBroadcastPreview));
+
+    document.querySelectorAll('.tpl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tpls = {
+          update: { t: 'تحديث جديد متوفر', m: 'زدنا ميزات جديدة وتحسينات فالتصميم — عاود حدّث الصفحة باش تشوفهم!', s: 'success' },
+          vip: { t: 'عرض خاص VIP', m: 'تقدر تفعل حساب VIP وتستفد من كاع الميزات المتقدمة. صيفط رسالة دابا!', s: 'vip' },
+          tip: { t: 'نصيحة التوفير ديال اليوم', m: 'جرب تحدّي مربعات التوفير وحط غير 10 د.م كل نهار، آخر الشهر غتلقى فرق كبير!', s: 'info' }
+        };
+        const x = tpls[btn.dataset.tpl];
+        if (!x) return;
+        document.getElementById('bcTitle').value = x.t;
+        document.getElementById('bcMessage').value = x.m;
+        document.getElementById('bcStyle').value = x.s;
+        updateBroadcastPreview();
+      });
+    });
+
+    async function saveConfig(msg) {
+      appConfig.bcTitle = document.getElementById('bcTitle').value.trim();
+      appConfig.bcMessage = document.getElementById('bcMessage').value.trim();
+      appConfig.bcStyle = document.getElementById('bcStyle').value;
+      appConfig.bcLink = document.getElementById('bcLink').value.trim();
+      appConfig.maintMessage = document.getElementById('maintMessage').value.trim();
+      saveJSON('masroufi_admin_config_v1', appConfig);
+      updateHeaderStatus();
+      const adminRow = allUsers.find(u => u.user_id === currentUser?.id);
+      if (adminRow) {
+        adminRow.features = { ...(adminRow.features || {}), _admin_config: appConfig };
+        await persistUser(adminRow, msg);
+      } else showToast(msg);
+    }
+    document.getElementById('saveBroadcastBtn').addEventListener('click', () => saveConfig('تحفظ الإعلان بنجاح ✓'));
+    document.getElementById('saveMaintBtn').addEventListener('click', () => saveConfig('تحفظات حالة الصيانة ✓'));
+    document.getElementById('publishReleaseBtn')?.addEventListener('click', async () => {
+      appConfig.appVersion = document.getElementById('relVersion').value.trim() || '1.1';
+      appConfig.releaseNote = document.getElementById('relNote').value.trim();
+      await saveConfig(`تم نشر الميزاجور ${appConfig.appVersion} ✓`);
+    });
 
     // Custom Features Catalog
     function renderFeaturesCatalog() {
       const el = document.getElementById('featuresCatalogList');
-      const all = getAllFeatures();
-      el.innerHTML = all.map(ft => {
+      el.innerHTML = getAllFeatures().map(ft => {
         const isCustom = customFeatures.some(c => c.key === ft.key);
         return `
-          <div class="px-4 py-3 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold">${esc(ft.label)}</div>
-              <div class="text-[11px] muted" dir="ltr">${esc(ft.key)}</div>
+          <div class="px-3.5 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">${getFeatIcon(ft.key)}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate">${esc(ft.label)}</div>
+                <div class="text-[10px] muted" dir="ltr">${esc(ft.key)}</div>
+              </div>
             </div>
             ${isCustom
-              ? `<button type="button" data-del-feat="${esc(ft.key)}" class="del-feat-btn text-xs font-bold text-rose-500 px-2.5 py-1 rounded-lg bg-rose-500/10">حذف</button>`
-              : '<span class="text-[10px] font-bold muted px-2 py-0.5 rounded-full surface-2">أساسية</span>'}
+              ? `<button type="button" data-del-feat="${esc(ft.key)}" class="del-feat-btn text-xs font-bold text-rose-500 px-2.5 py-1 rounded-lg bg-rose-500/10 shrink-0">حذف</button>`
+              : '<span class="text-[10px] font-bold muted px-2 py-0.5 rounded-full surface-2 shrink-0">أساسية</span>'}
           </div>`;
       }).join('');
-      el.querySelectorAll('.del-feat-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          customFeatures = customFeatures.filter(c => c.key !== b.dataset.delFeat);
-          saveCustomFeatures();
-          renderFeaturesCatalog();
-          renderUsers();
-          showToast('تحيدات الميزة');
-        });
-      });
+      el.querySelectorAll('.del-feat-btn').forEach(b => b.addEventListener('click', () => {
+        customFeatures = customFeatures.filter(c => c.key !== b.dataset.delFeat);
+        saveJSON('masroufi_admin_features_v1', customFeatures);
+        renderFeaturesCatalog(); renderAdoptionBars(); renderUsers();
+        showToast('تحيدات الميزة');
+      }));
     }
 
     document.getElementById('addFeatureForm').addEventListener('submit', e => {
@@ -635,30 +1007,54 @@ on conflict (user_id) do update set is_admin = true, email = excluded.email;`;
       const key = document.getElementById('newFeatKey').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
       const label = document.getElementById('newFeatLabel').value.trim();
       if (!key || !label) return;
-      if (getAllFeatures().some(f => f.key === key)) {
-        showToast('هاد المفتاح كاين من قبل');
-        return;
-      }
+      if (getAllFeatures().some(f => f.key === key)) { showToast('هاد المفتاح كاين من قبل'); return; }
       customFeatures.push({ key, label, desc: 'ميزة مخصصة' });
-      saveCustomFeatures();
+      saveJSON('masroufi_admin_features_v1', customFeatures);
       document.getElementById('newFeatKey').value = '';
       document.getElementById('newFeatLabel').value = '';
-      renderFeaturesCatalog();
-      renderUsers();
-      showToast('تزادت الميزة — تقدر تفعلها لأي حساب دابا');
+      renderFeaturesCatalog(); renderAdoptionBars(); renderUsers();
+      showToast('تزادت الميزة بنجاح ✓');
     });
 
-    // Auth flow
+    // CSV Export
+    function exportUsersCSV() {
+      if (!allUsers.length) { showToast('ما كاينينش حسابات للتصدير'); return; }
+      const headers = ['Email', 'Plan', 'Status', 'CloudSync', 'VIPExpiry', 'CreatedAt', 'LastLogin', 'Note'];
+      const rows = allUsers.map(u => [
+        u.email || '',
+        getUserPlan(u),
+        (u.features && u.features.blocked) ? 'blocked' : 'active',
+        u.has_cloud_data ? 'yes' : 'no',
+        (u.features && u.features.vip_until) || '',
+        fmtDate(u.created_at),
+        fmtDate(u.last_sign_in_at),
+        (u.note || '').replace(/"/g, '""')
+      ].map(v => `"${v}"`).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'masroufi_users.csv'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('تم تحميل CSV ✓');
+    }
+    document.getElementById('quickExportBtn').addEventListener('click', exportUsersCSV);
+    document.getElementById('exportUsersCsvBtn').addEventListener('click', exportUsersCSV);
+
+    // Auth
     function showDash(user) {
       currentUser = user;
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('dashScreen').classList.remove('hidden');
+      document.getElementById('bottomNav').classList.remove('hidden');
       document.getElementById('adminEmailLabel').textContent = user.email || '';
+      switchView('overview');
       loadUsers();
     }
     function showLogin() {
       currentUser = null;
       document.getElementById('dashScreen').classList.add('hidden');
+      document.getElementById('bottomNav').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
     }
 
@@ -666,27 +1062,16 @@ on conflict (user_id) do update set is_admin = true, email = excluded.email;`;
       e.preventDefault();
       const err = document.getElementById('loginErr');
       err.classList.add('hidden');
-      if (!sb) {
-        err.textContent = 'تأكد من الأنترنيت الأول.';
-        err.classList.remove('hidden');
-        return;
-      }
+      if (!sb) { err.textContent = 'تأكد من الأنترنيت الأول.'; err.classList.remove('hidden'); return; }
       const email = document.getElementById('adminEmail').value.trim().toLowerCase();
       const password = document.getElementById('adminPass').value;
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error || !data?.user) {
-        err.textContent = 'الإيميل أو كلمة السر غالطة.';
-        err.classList.remove('hidden');
-        return;
-      }
+      if (error || !data?.user) { err.textContent = 'الإيميل أو كلمة السر غالطة.'; err.classList.remove('hidden'); return; }
       showDash(data.user);
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', () => { loadUsers(); showToast('تم التحديث'); });
-    document.getElementById('logoutBtn').addEventListener('click', async () => {
-      if (sb) await sb.auth.signOut();
-      showLogin();
-    });
+    document.getElementById('refreshBtn').addEventListener('click', () => { loadUsers(); showToast('تم التحديث ✓'); });
+    document.getElementById('logoutBtn').addEventListener('click', async () => { if (sb) await sb.auth.signOut(); showLogin(); });
 
     (async () => {
       if (!sb) return;
