@@ -5321,6 +5321,68 @@
       }
     });
 
+
+    // --- REMOTE FEATURE FLAGS FROM ADMIN DASHBOARD (masroufi_user_features) ---
+    function applyUserFeatureFlags(flags) {
+      if (!flags || typeof flags !== 'object') return;
+      const setHidden = (el, hide) => { if (el) el.classList.toggle('hidden', !!hide); };
+
+      setHidden(document.getElementById('wOpenGridLbl')?.closest('button'), flags.savings_grid === false);
+      setHidden(document.querySelector('#bottomNavBar [data-bnav="debts"]'), flags.debts === false);
+      setHidden(document.getElementById('smDebtsTitle')?.closest('button'), flags.debts === false);
+      setHidden(document.getElementById('smNotesTitle')?.closest('button'), flags.notes === false);
+      setHidden(document.getElementById('supabaseCard'), flags.cloud_sync === false);
+      setHidden(document.getElementById('exportCsvBtn'), flags.csv_export === false);
+      setHidden(document.getElementById('sExportBtn'), flags.csv_export === false);
+      setHidden(document.getElementById('smTipsTitle')?.closest('button'), flags.ai_tips === false);
+
+      // Subtle VIP badge next to header greeting
+      const greet = document.getElementById('headerGreeting');
+      let badge = document.getElementById('vipHeaderBadge');
+      if (flags.vip === true && greet) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.id = 'vipHeaderBadge';
+          badge.className = 'inline-block mr-1.5 ml-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-400 align-middle';
+          badge.textContent = 'VIP';
+          greet.parentElement?.appendChild(badge);
+        }
+        badge.classList.remove('hidden');
+      } else if (badge) {
+        badge.classList.add('hidden');
+      }
+    }
+
+    async function fetchAndApplyUserFeatures(user) {
+      if (!user) return;
+      const client = typeof initSupabaseClient === 'function' ? initSupabaseClient() : null;
+      if (!client) return;
+      try {
+        const { data, error } = await client
+          .from('masroufi_user_features')
+          .select('features')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (!error && data && data.features) {
+          try { localStorage.setItem('masroufi_user_flags_v1', JSON.stringify(data.features)); } catch (e) {}
+          applyUserFeatureFlags(data.features);
+        }
+      } catch (e) {}
+    }
+
+    // Apply cached feature flags instantly on load
+    try {
+      const cachedFlags = localStorage.getItem('masroufi_user_flags_v1');
+      if (cachedFlags) applyUserFeatureFlags(JSON.parse(cachedFlags));
+    } catch (e) {}
+
+    // Hook into updateSupabaseUI so flags refresh whenever auth user changes
+    const _origUpdateSupabaseUIForFlags = updateSupabaseUI;
+    updateSupabaseUI = function(user) {
+      _origUpdateSupabaseUIForFlags(user);
+      if (user) fetchAndApplyUserFeatures(user);
+    };
+
     // Apply immediately on page load if user saved FR or AR
     setTimeout(() => {
       const lk = getCurrentLang();
