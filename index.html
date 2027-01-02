@@ -968,16 +968,14 @@
             <button id="openCatalogBtn" type="button" class="accent-btn px-2.5 py-1 rounded-lg text-[11px] font-bold hover:opacity-95 active:scale-[0.97] transition shadow-sm">
               ⚙️ اختار المصاريف
             </button>
-            <button id="copyPrevFixedBtn" type="button" class="accent-badge border px-2.5 py-1 rounded-lg text-[11px] font-bold hover:opacity-85 active:scale-[0.97] transition">
-              📋 نسخ الثوابت
-            </button>
+            <button id="copyPrevFixedBtn" type="button" class="hidden" aria-hidden="true"></button>
           </div>
         </div>
         <div id="fixedExpensesContainer" class="space-y-3"></div>
       </section>
 
       <!-- 5. Savings / Piggy Bank Card: الحصالة -->
-      <section id="savingsCard" class="app-surface border rounded-3xl p-4 shadow-sm transition">
+      <section id="savingsCard" class="hidden app-surface border rounded-3xl p-4 shadow-sm transition">
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <input
@@ -1839,7 +1837,7 @@
       return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
     }
 
-    const DEFAULT_ENABLED_CATS = ['rent', 'sport', 'barber'];
+    const DEFAULT_ENABLED_CATS = [];
 
     const CATALOG_GROUPS = [
       {
@@ -1896,18 +1894,20 @@
     const BUILTIN_CATS = CATALOG_GROUPS.flatMap(g => g.items);
 
     function loadCatPrefs() {
-      if (!currentAccount) return { enabled: [...DEFAULT_ENABLED_CATS], custom: [] };
+      if (!currentAccount) return { enabled: [], custom: [], onboarded: false, freqOverrides: {} };
       try {
         const raw = localStorage.getItem(storageKeyFor('cats'));
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
-            enabled: Array.isArray(parsed.enabled) ? parsed.enabled : [...DEFAULT_ENABLED_CATS],
-            custom: Array.isArray(parsed.custom) ? parsed.custom : []
+            enabled: Array.isArray(parsed.enabled) ? parsed.enabled : [],
+            custom: Array.isArray(parsed.custom) ? parsed.custom : [],
+            onboarded: !!parsed.onboarded || (Array.isArray(parsed.enabled) && parsed.enabled.length > 0),
+            freqOverrides: (parsed.freqOverrides && typeof parsed.freqOverrides === 'object') ? parsed.freqOverrides : {}
           };
         }
       } catch (e) {}
-      return { enabled: [...DEFAULT_ENABLED_CATS], custom: [] };
+      return { enabled: [], custom: [], onboarded: false, freqOverrides: {} };
     }
 
     let catPrefs = { enabled: [...DEFAULT_ENABLED_CATS], custom: [] };
@@ -2297,13 +2297,24 @@
       document.getElementById('userAvatarBadge').textContent = initialChar || '💸';
       document.getElementById('headerGreeting').textContent = `حساب ${account.name} — مصاريفك محفوظة`;
 
-      if (!isFirstTime) {
-        const last = loadLastMonth();
-        if (last) {
-          selectedYear = last.year;
-          openMonth(last.month);
-          return;
-        }
+      if (isFirstTime || (!catPrefs.onboarded && (!catPrefs.enabled || catPrefs.enabled.length === 0))) {
+        const now = new Date();
+        selectedYear = now.getFullYear();
+        openMonth(now.getMonth() + 1);
+        setTimeout(() => {
+          if (typeof openCatalogModal === 'function') {
+            openCatalogModal();
+            showToast('مرحباً! اختار غير المصاريف اللي كتحتاج باش تبان فالواجهة');
+          }
+        }, 350);
+        return;
+      }
+
+      const last = loadLastMonth();
+      if (last) {
+        selectedYear = last.year;
+        openMonth(last.month);
+        return;
       }
       showMonthsView();
     }
@@ -2539,6 +2550,27 @@
       }
     }
 
+    // --- EXPENSE FREQUENCY CLASSIFICATION (FIXED MONTHLY vs DAILY/RECURRING) ---
+    const DEFAULT_DAILY_CAT_KEYS = new Set([
+      'transport', 'fuel', 'cafe', 'shopping', 'health', 'charity', 'gifts', 'travel'
+    ]);
+
+    function getCatFreq(key) {
+      if (catPrefs && catPrefs.freqOverrides && (catPrefs.freqOverrides[key] === 'daily' || catPrefs.freqOverrides[key] === 'monthly')) {
+        return catPrefs.freqOverrides[key];
+      }
+      return DEFAULT_DAILY_CAT_KEYS.has(key) ? 'daily' : 'monthly';
+    }
+
+    function toggleCatFreq(key) {
+      if (!catPrefs.freqOverrides) catPrefs.freqOverrides = {};
+      const next = getCatFreq(key) === 'daily' ? 'monthly' : 'daily';
+      catPrefs.freqOverrides[key] = next;
+      saveCatPrefs();
+      renderFixedExpenses();
+      showToast(next === 'daily' ? 'تحولات لـ مصروف يومي متجدد' : 'تحولات لـ مصروف شهري ثابت');
+    }
+
     function renderFixedExpenses() {
       if (!activeMonth) return;
       const data = getMonthData(selectedYear, activeMonth, true);
@@ -2553,13 +2585,37 @@
         `;
         return;
       }
-      container.innerHTML = activeCats.map(meta => {
+
+      const monthlyCats = activeCats.filter(m => getCatFreq(m.key) === 'monthly');
+      const dailyCats = activeCats.filter(m => getCatFreq(m.key) === 'daily');
+
+      const sumPaid = (list) => list.reduce((acc, m) => {
+        const ent = data.fixed[m.key];
+        return acc + (ent && ent.checked ? toNum(ent.amount) : 0);
+      }, 0);
+
+      const renderCard = (meta, freq) => {
         const entry = data.fixed[meta.key];
         const isChecked = !!entry.checked;
+        const isDaily = freq === 'daily';
+        const logs = Array.isArray(entry.logs) ? entry.logs : [];
+        const logsPreview = isDaily && logs.length > 0
+          ? `<div class="mt-2.5 pt-2.5 border-t flex flex-wrap gap-1.5" style="border-color: var(--border)">
+               ${logs.slice(-4).map((lg, idx) => `
+                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/12 text-amber-700 dark:text-amber-300">
+                   ${formatAmount(lg.amt)} د.م
+                   ${lg.day ? `<span class="opacity-65">(${lg.day})</span>` : ''}
+                   <button type="button" data-del-log-key="${meta.key}" data-del-log-idx="${logs.length - Math.min(4, logs.length) + idx}" class="hover:text-rose-500 leading-none px-0.5">×</button>
+                 </span>
+               `).join('')}
+               ${logs.length > 4 ? `<span class="text-[10px] app-muted self-center">+${logs.length - 4}</span>` : ''}
+             </div>`
+          : '';
+
         return `
           <div class="app-surface rounded-3xl border p-4 shadow-sm transition ${isChecked ? 'checked-card' : ''}">
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
                 <input
                   type="checkbox"
                   class="chk-box fixed-chk"
@@ -2571,34 +2627,127 @@
                   ${getCategoryIconSvg(meta.key)}
                 </div>
                 <div class="min-w-0">
-                  <div class="text-sm sm:text-base font-bold ${isChecked ? 'line-through opacity-75' : ''}">
-                    ${meta.title}
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm sm:text-base font-bold ${isChecked ? 'line-through opacity-75' : ''}">
+                      ${meta.title}
+                    </span>
+                    <button type="button" data-flip-freq="${meta.key}" title="بدّل النوع (شهري / يومي)" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border transition hover:opacity-80 ${isDaily ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'}">
+                      ${isDaily ? 'يومي ↻' : 'شهري'}
+                    </button>
                   </div>
                   <div class="text-[11px] sm:text-xs app-muted">
-                    ${isChecked ? '✅ تخلص وتنقص من الرصيد' : meta.subtitle}
+                    ${isChecked ? (isDaily ? '✅ مسجّل ومحسوب فالشهر' : '✅ تخلص هاد الشهر') : (isDaily ? 'متجدد — تقدر تزيد فوقو كل نهار' : 'ثابت — كيتخلص مرة وحدة فالشهر')}
                   </div>
                 </div>
               </div>
 
-              <div class="app-input flex items-center gap-1.5 border rounded-xl px-2.5 py-2 w-[112px] sm:w-32 shrink-0">
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  step="0.01"
-                  min="0"
-                  placeholder="0"
-                  value="${escapeHtml(entry.amount)}"
-                  data-key="${meta.key}"
-                  aria-label="مبلغ ${meta.title}"
-                  class="fixed-amt w-full text-sm sm:text-base font-bold bg-transparent focus:outline-none text-left"
-                  dir="ltr"
-                />
-                <span class="text-[11px] font-bold app-muted shrink-0">د.م</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isDaily ? `<button type="button" data-quick-add="${meta.key}" title="زيد مبلغ يومي" class="w-8 h-8 rounded-xl accent-btn flex items-center justify-center text-sm font-black shadow-sm active:scale-[0.94] transition">+</button>` : ''}
+                <div class="app-input flex items-center gap-1 border rounded-xl px-2 py-2 w-[96px] sm:w-28 shrink-0">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    step="0.01"
+                    min="0"
+                    placeholder="0"
+                    value="${escapeHtml(entry.amount)}"
+                    data-key="${meta.key}"
+                    aria-label="مبلغ ${meta.title}"
+                    class="fixed-amt w-full text-sm font-bold bg-transparent focus:outline-none text-left"
+                    dir="ltr"
+                  />
+                  <span class="text-[10px] font-bold app-muted shrink-0">د.م</span>
+                </div>
               </div>
             </div>
+            ${logsPreview}
           </div>
         `;
-      }).join('');
+      };
+
+      const sections = [];
+
+      if (monthlyCats.length > 0) {
+        sections.push(`
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>مصاريف شهرية ثابتة (مرة فالشهر)</span>
+              </div>
+              <span class="text-[11px] font-bold app-muted" dir="ltr">${formatAmount(sumPaid(monthlyCats))} د.م</span>
+            </div>
+            <div class="space-y-2.5">
+              ${monthlyCats.map(m => renderCard(m, 'monthly')).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      if (dailyCats.length > 0) {
+        sections.push(`
+          <div class="space-y-2.5 ${monthlyCats.length > 0 ? 'pt-2' : ''}">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span>مصاريف يومية ومتجددة</span>
+              </div>
+              <span class="text-[11px] font-bold app-muted" dir="ltr">${formatAmount(sumPaid(dailyCats))} د.م</span>
+            </div>
+            <div class="space-y-2.5">
+              ${dailyCats.map(m => renderCard(m, 'daily')).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      container.innerHTML = sections.join('');
+
+      container.querySelectorAll('[data-flip-freq]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleCatFreq(btn.dataset.flipFreq);
+        });
+      });
+
+      container.querySelectorAll('[data-quick-add]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.quickAdd;
+          const meta = getAllCategories().find(m => m.key === key) || { title: '' };
+          const raw = prompt(`شحال زدتي اليوم فـ ${meta.title}؟ (د.م)`);
+          if (raw === null) return;
+          const val = toNum(raw);
+          if (!(val > 0)) { showToast('دخل مبلغ صحيح أكبر من 0'); return; }
+          const entry = data.fixed[key];
+          if (!Array.isArray(entry.logs)) entry.logs = [];
+          const today = new Date();
+          const dayLabel = `${today.getDate()}/${today.getMonth() + 1}`;
+          entry.logs.push({ amt: val, day: dayLabel });
+          const nextTotal = toNum(entry.amount) + val;
+          entry.amount = String(Math.round(nextTotal * 100) / 100);
+          entry.checked = true;
+          saveStore();
+          renderFixedExpenses();
+          updateMonthSummaryUI();
+          showToast(`تزاد +${formatAmount(val)} د.م فـ ${meta.title} ✓`);
+        });
+      });
+
+      container.querySelectorAll('[data-del-log-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.delLogKey;
+          const idx = parseInt(btn.dataset.delLogIdx, 10);
+          const entry = data.fixed[key];
+          if (!entry || !Array.isArray(entry.logs) || isNaN(idx) || !entry.logs[idx]) return;
+          const removed = entry.logs.splice(idx, 1)[0];
+          const nextTotal = Math.max(0, toNum(entry.amount) - toNum(removed.amt));
+          entry.amount = nextTotal > 0 ? String(Math.round(nextTotal * 100) / 100) : '';
+          saveStore();
+          renderFixedExpenses();
+          updateMonthSummaryUI();
+          showToast(`تحيّد ${formatAmount(removed.amt)} د.م`);
+        });
+      });
 
       container.querySelectorAll('.fixed-chk').forEach(chk => {
         chk.addEventListener('change', (e) => {
@@ -3300,6 +3449,9 @@
       const modal = document.getElementById('catalogModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      catPrefs.onboarded = true;
+      saveCatPrefs();
+      if (typeof scheduleAutoCloudSync === 'function') scheduleAutoCloudSync();
       renderFixedExpenses();
       updateMonthSummaryUI();
     }
@@ -5822,7 +5974,7 @@
 
 
     // --- SMART AUTO-UPDATE FOR IPHONE HOME SCREEN PWA (NO RE-INSTALL NEEDED!) ---
-    const APP_BUILD_TAG = '2027-01-02-r8';
+    const APP_BUILD_TAG = '2027-01-02-r11';
 
     async function forceReloadLatestApp() {
       try {
